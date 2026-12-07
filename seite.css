@@ -1124,6 +1124,13 @@ html { scroll-behavior: smooth; }
    Wischen clippt weiterhin das html (overflow-x: clip im Kern) —
    qa/ueberlauf.mjs prueft das auf allen Breiten. */
 body.startseite { overflow-x: visible; }
+/* Seitliches Wischen am iPhone (Lukas, 07.12.2026): Safari haelt sich nicht
+   verlaesslich an das overflow-x: clip am html, und das Mandala hinter den
+   7 Schritten (1500 px breit, nur per contain: paint begrenzt) machte die
+   Seite breiter als den Bildschirm. Darum schneiden zusaetzlich body, main
+   und Footer waagrecht ab. clip (nicht hidden) macht sie nicht zum
+   Scroll-Container, gepinnte Buehnen (sticky) bleiben dadurch intakt. */
+body.startseite, body.startseite > main, body.startseite > footer { overflow-x: clip; }
 
 @property --winkel { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 

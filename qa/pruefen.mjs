@@ -218,7 +218,7 @@ const p = (name, ist, soll = true) => {
   await ctx.close();
 }
 
-// --- 1t. Trailer mit Ton: Vimeos Leiste (Pause, Spulen, Vollbild) liegt in
+// --- 1t2. Trailer mit Ton: Vimeos Leiste (Pause, Spulen, Vollbild) liegt in
 // der Karte, am Handy zusaetzlich unser Vollbild-Knopf (Lukas, 07.12.2026).
 // Vimeo selbst wird hier nicht geladen, geprueft wird die Lage des iframes.
 for (const [w, h, handy] of [[1440, 900, false], [390, 844, true]]) {
@@ -238,8 +238,24 @@ for (const [w, h, handy] of [[1440, 900, false], [390, 844, true]]) {
       const knopf = document.querySelector('.hh__vollbild');
       return [deckt ? 'deckt' : 'groesser als die Karte', getComputedStyle(f).pointerEvents, knopf && knopf.offsetParent ? 'Knopf' : 'ohne Knopf'].join(' / ');
     });
-    p(`1t Trailer mit Ton ${w}px: ganzes Video in der Karte, bedienbar`, t, `deckt / auto / ${handy ? 'Knopf' : 'ohne Knopf'}`);
+    p(`1t2 Trailer mit Ton ${w}px: ganzes Video in der Karte, bedienbar`, t, `deckt / auto / ${handy ? 'Knopf' : 'ohne Knopf'}`);
   }
+  await ctx.close();
+}
+
+// --- 2s. Seitliches Wischen am iPhone (Lukas, 07.12.2026): Safari haelt
+// sich nicht verlaesslich an overflow-x: clip am html und an contain: paint.
+// Nachgestellt, indem beides abgeschaltet wird: die Seite muss trotzdem
+// genau so breit bleiben wie der Bildschirm (body/main/footer schneiden ab).
+for (const w of [320, 390]) {
+  const ctx = await browser.newContext({ viewport: { width: w, height: 800 }, isMobile: true, hasTouch: true });
+  await ctx.route('**/*', r => r.request().url().startsWith(BASIS) ? r.continue() : r.abort());
+  await ctx.addInitScript(() => { try { localStorage.setItem('consent_v1', 'declined'); } catch (e) {} });
+  const page = await ctx.newPage();
+  await page.goto(BASIS + '/', { waitUntil: 'load' });
+  await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 400) { scrollTo(0, y); await new Promise(r => setTimeout(r, 40)); } });
+  await page.addStyleTag({ content: 'html{overflow-x:visible!important} .lp-mandala{contain:none!important}' });
+  p(`2s ${w}px wie Safari: Seite nicht breiter als der Bildschirm`, await page.evaluate(() => document.documentElement.scrollWidth), w);
   await ctx.close();
 }
 
