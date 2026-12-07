@@ -177,6 +177,15 @@ body.hell {
 .hero--hell .hero__video { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; margin: 0; border-radius: 0; background: #0D0B09; }
 /* Vimeo blendet beim stummen Start oben links "Unmute" ein: leicht angeschnitten liegt der Knopf ausserhalb */
 .hero--hell .hero__video iframe { position: absolute; top: -12%; left: -12%; width: 124%; height: 124%; border: 0; }
+/* Trailer mit Ton: ganzes Bild, damit Vimeos Leiste (Pause, Spulen, Ton,
+   Vollbild) in der Karte liegt und auch am Handy erreichbar ist (Lukas,
+   07.12.2026). Der Wechsel faellt mit dem Neustart bei 0 zusammen. */
+.hero--hell .hero__video.hero__video--ton iframe { inset: 0; width: 100%; height: 100%; }
+/* Eigener Vollbild-Knopf (hell.js), nur auf schmalen Bildschirmen, wo
+   Vimeo seinen eigenen hinter einem Pfeil versteckt */
+.hh__vollbild { display: none; position: absolute; z-index: 4; top: 10px; right: 10px; width: 44px; height: 44px; place-items: center; padding: 0; border: 0; border-radius: 50%; color: #F4ECDD; background: rgba(13, 11, 9, 0.62); box-shadow: inset 0 0 0 1px rgba(232, 207, 133, 0.35); cursor: pointer; }
+.hh__vollbild svg { width: 20px; height: 20px; }
+.hh__vollbild:focus-visible { outline: 2px solid #E2C97A; outline-offset: 2px; }
 .hero--hell .hero-video__poster { background: transparent; }
 .hero--hell .hero-video__bild { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; }
 .hero--hell .hero__video--laeuft .hero-video__bild { opacity: 0; transition: opacity 0.8s ease; }
@@ -214,6 +223,8 @@ body.hell {
   .hh__buehne { margin-top: 52px; }
   .hh__karte { border-radius: 18px; }
   .hero--hell .hero__video iframe { top: -24%; left: -24%; width: 148%; height: 148%; }
+  .hero--hell .hero__video.hero__video--ton iframe { inset: 0; width: 100%; height: 100%; }
+  .hh__vollbild.ist-da { display: grid; }
   .hero--hell .hero-video__play, .hero--hell .hero-video__play svg { width: 72px; height: 72px; }
   .hero--hell .hero-video__hint { left: 16px; bottom: 12px; font-size: 0.8rem; }
   .hell .hh__zahlen.zahlen { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }

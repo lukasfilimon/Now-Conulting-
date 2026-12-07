@@ -1,7 +1,8 @@
 # Vorhaben für die Webseite
 
-**Stand 13.11.2026:** Zwei Webseiten. B „hell“ ist gebaut (siehe CLAUDE.md,
-Abschnitt Varianten). Als Nächstes C „Nacht mit Insel“ als eigene Webseite.
+**Stand 07.12.2026:** Es gibt nur noch die helle Webseite, sie ist live und
+das neue Branding. Fassung C „Nacht mit Insel“ ist gestrichen (Lukas,
+07.12.2026).
 
 Beschlossene Ideen, die noch nicht gebaut sind. **Bei jedem Sessionstart
 lesen** und Lukas fragen, ob etwas davon jetzt dran ist. Erledigtes hier
@@ -10,6 +11,10 @@ herausnehmen und im Commit erwähnen.
 ---
 
 ## 1. Auge-Zoom in Darkos Pupille (beschlossen 13.11.2026, Bau später)
+
+**07.12.2026:** Lukas hatte es vergessen, will es weiter: im Hinterkopf
+behalten und bei passender Gelegenheit ansprechen. Gebaut wird erst, wenn
+Lukas es freigibt.
 
 **Wunsch Lukas, wörtlich:** „Das will ich zu 100 % auch so haben mit dem
 Auge — der Zoom geht immer tiefer in die Pupille, bis der Hintergrund nur

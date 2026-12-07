@@ -136,7 +136,9 @@ const p = (name, ist, soll = true) => {
     if (!pt.classList.contains('ist-da') || [...pt.querySelectorAll('.wort__innen')].some(w => getComputedStyle(w).opacity !== '1')) fehler.push('titel');
     const pf = document.querySelector('.pfad');
     await hin(pf, 0.05); await warte(1600);
-    if (document.querySelectorAll('.pfad__punkt.ist-erreicht').length !== 3) fehler.push('pfad ' + pf.style.getPropertyValue('--zug'));
+    // Etappen 0 bis 100.000 in Schritten von 10.000 (Lukas, 07.12.2026): alle erreicht
+    const etappen = document.querySelectorAll('.pfad__punkt');
+    if (etappen.length !== 11 || document.querySelectorAll('.pfad__punkt.ist-erreicht').length !== 11) fehler.push('pfad ' + pf.style.getPropertyValue('--zug') + ' / ' + etappen.length + ' Etappen');
     const z = document.querySelectorAll('[data-zaehle]');
     await hin(z[0], 0.5); await warte(300); await hin(z[1], 0.5); await warte(2300);
     if (z[0].textContent !== '10.000' || z[1].textContent !== '100.000') fehler.push('betraege ' + z[0].textContent + '/' + z[1].textContent);
@@ -213,6 +215,31 @@ const p = (name, ist, soll = true) => {
     p('1o3 Klick auf ein Testimonial startet genau einen Player', klick, 1);
   }
   p('1p Meta-Pixel bleibt auf der Vorschau aus', anfragen.some(u => /facebook/.test(u)), LIVE);
+  await ctx.close();
+}
+
+// --- 1t. Trailer mit Ton: Vimeos Leiste (Pause, Spulen, Vollbild) liegt in
+// der Karte, am Handy zusaetzlich unser Vollbild-Knopf (Lukas, 07.12.2026).
+// Vimeo selbst wird hier nicht geladen, geprueft wird die Lage des iframes.
+for (const [w, h, handy] of [[1440, 900, false], [390, 844, true]]) {
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: handy, isMobile: handy });
+  await ctx.route('**/*', r => r.request().url().startsWith(BASIS) ? r.continue() : r.fulfill({ status: 200, contentType: 'text/html', body: '' }));
+  const page = await ctx.newPage();
+  await page.goto(BASIS + '/', { waitUntil: 'load' });
+  if (await page.locator('.hh__karte').count()) {
+    await page.locator('#hero-video-poster').scrollIntoViewIfNeeded();
+    await page.locator('#hero-video-poster').click();
+    await page.waitForTimeout(500);
+    const t = await page.evaluate(() => {
+      const f = document.querySelector('#heroVideo iframe'), k = document.querySelector('.hh__karte');
+      if (!f) return 'kein iframe';
+      const a = f.getBoundingClientRect(), c = k.getBoundingClientRect();
+      const deckt = Math.abs(a.left - c.left) < 2 && Math.abs(a.top - c.top) < 2 && Math.abs(a.width - c.width) < 2 && Math.abs(a.height - c.height) < 2;
+      const knopf = document.querySelector('.hh__vollbild');
+      return [deckt ? 'deckt' : 'groesser als die Karte', getComputedStyle(f).pointerEvents, knopf && knopf.offsetParent ? 'Knopf' : 'ohne Knopf'].join(' / ');
+    });
+    p(`1t Trailer mit Ton ${w}px: ganzes Video in der Karte, bedienbar`, t, `deckt / auto / ${handy ? 'Knopf' : 'ohne Knopf'}`);
+  }
   await ctx.close();
 }
 

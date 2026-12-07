@@ -789,9 +789,27 @@
     if (programme) {
       var pfad = programme.querySelector('.pfad');
       var punkte = pfad ? Array.prototype.slice.call(pfad.querySelectorAll('.pfad__punkt')) : [];
-      var stellen = [0.02, 0.5, 0.98];
+      // Jede Etappe leuchtet, sobald die Linie ihre Lage (--x) erreicht
+      var stellen = punkte.map(function (pk) { return (parseFloat(pk.style.getPropertyValue('--x')) || 0) / 100; });
       var zug = 0;
       if (pfad) {
+        // Lichtpunkt an der Spitze: Kurve einmal abtasten (viewBox 1000 x 150),
+        // dann je Bild die Hoehe zur Spitze nachschlagen
+        var kopf = pfad.querySelector('.pfad__kopf');
+        var spur = pfad.querySelector('.pfad__spur');
+        var tafel = [];
+        if (kopf && spur && spur.getTotalLength) {
+          var laenge = spur.getTotalLength();
+          for (var ti = 0; ti <= 120; ti++) { var q = spur.getPointAtLength(laenge * ti / 120); tafel.push([q.x, q.y]); }
+        }
+        var hoehe = function (x) {
+          for (var i = 1; i < tafel.length; i++) {
+            if (tafel[i][0] >= x) { var a = tafel[i - 1], b = tafel[i]; return a[1] + (b[1] - a[1]) * (x - a[0]) / ((b[0] - a[0]) || 1); }
+          }
+          return tafel[tafel.length - 1][1];
+        };
+        var pB = pfad.clientWidth, pH = pfad.clientHeight;
+        window.addEventListener('resize', function () { pB = pfad.clientWidth; pH = pfad.clientHeight; if (pLauf.aktiv) wecke(); });
         pfad.style.setProperty('--zug', 0);
         var pLauf = aufgabe(function (dt) {
           var r = pfad.getBoundingClientRect(), vh = window.innerHeight;
@@ -799,7 +817,12 @@
           zug = folge(zug, soll, 5, dt);
           if (Math.abs(zug - soll) < 0.0005) zug = soll;
           pfad.style.setProperty('--zug', zug.toFixed(4));
-          punkte.forEach(function (pk, i) { pk.classList.toggle('ist-erreicht', zug >= stellen[i] - 0.01); });
+          punkte.forEach(function (pk, i) { pk.classList.toggle('ist-erreicht', zug >= stellen[i] - 0.005); });
+          if (tafel.length) {
+            var x = klemme(zug * 1000, 20, 980);
+            kopf.style.transform = 'translate(' + (x / 1000 * pB).toFixed(1) + 'px,' + (hoehe(x) / 150 * pH).toFixed(1) + 'px)';
+            kopf.style.opacity = zug > 0.02 && zug < 0.975 ? 1 : 0;
+          }
           return zug !== soll;
         });
         beobachte(pfad, pLauf);

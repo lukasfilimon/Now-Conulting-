@@ -43,6 +43,46 @@
   weck();
 })();
 
+/* Trailer am Handy: eigener Vollbild-Knopf (Lukas, 07.12.2026). Vimeo
+   klappt seine Leiste in schmalen Playern zusammen; Pause und Spulen sind
+   direkt da, Vollbild nur hinter einem kleinen Pfeil. Der Knopf erscheint,
+   sobald der Trailer mit Ton laeuft (kern.js setzt hero__video--ton), und
+   nur auf schmalen Bildschirmen (hell.css). Wo der Browser ein Element in
+   Vollbild nehmen kann (Android, Rechner, iPad), geht das iframe selbst in
+   Vollbild, am Handy quer. Das iPhone kann das nicht: dort bittet der Knopf
+   den Vimeo-Player darum, und Vimeos eigener Vollbild-Knopf bleibt. */
+(function () {
+  'use strict';
+  var box = document.getElementById('heroVideo');
+  var karte = document.querySelector('.hh__karte');
+  if (!box || !karte) return;
+  var knopf = document.createElement('button');
+  knopf.type = 'button';
+  knopf.className = 'hh__vollbild';
+  knopf.setAttribute('aria-label', 'Trailer im Vollbild ansehen');
+  knopf.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+  karte.appendChild(knopf);
+
+  function zeigen() { knopf.classList.toggle('ist-da', box.classList.contains('hero__video--ton')); }
+  zeigen();
+  if ('MutationObserver' in window) new MutationObserver(zeigen).observe(box, { attributes: true, attributeFilter: ['class'] });
+
+  knopf.addEventListener('click', function () {
+    var f = box.querySelector('iframe');
+    if (!f) return;
+    var an = f.requestFullscreen || f.webkitRequestFullscreen;
+    if (an) {
+      var r = an.call(f);
+      // Quer drehen, wo der Browser es erlaubt (Android); sonst egal
+      function quer() { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(function () {}); }
+      if (r && r.then) r.then(quer).catch(function () {}); else quer();
+      return;
+    }
+    var p = window.heroPlayer;
+    if (p && p.requestFullscreen) p.requestFullscreen().catch(function () {});
+  });
+})();
+
 /* Testimonial-Videos: Vorschaubild, Player erst auf Klick (13.11.2026)
    kern.js setzt nach der Zustimmung in jede .testi-video[data-vimeo] sofort
    einen Vimeo-Player. Im Laufband waren das mit den Kopien 24 Player, die
