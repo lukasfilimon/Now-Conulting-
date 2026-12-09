@@ -286,6 +286,8 @@ console.log('  OK   2 kein Ueberstand auf 9 Breiten x 5 Seiten (gesammelt)');
   await page.goto(BASIS + '/termin/', { waitUntil: 'networkidle' });
   p('3a Termin: kein Calendly vor dem Klick', anfragen.some(u => /calendly/.test(u)), false);
   p('3a2 Termin: Platzhalter mit Direkt-Link', await page.evaluate(() => { const a = document.querySelector('#calendly-embed .media-consent__link'); return !!a && /^https:\/\/calendly\.com\//.test(a.href) && !/embed_/.test(a.href) && a.target === '_blank'; }), true);
+  // Seit 09.12.2026 heisst der Termintyp "Kostenloses Erstgespraech"; der alte Link liefert 404
+  p('3a3 Termin: Calendly-Link ist erstgespreach (Einbettung und Direkt-Link)', await page.evaluate(() => { const b = document.getElementById('calendly-embed'), a = b && b.querySelector('.media-consent__link'); return !!a && b.getAttribute('data-calendly') === 'https://calendly.com/jetzt/erstgespreach' && a.href === 'https://calendly.com/jetzt/erstgespreach'; }), true);
   await page.click('#calendly-embed .media-consent__btn');
   await page.waitForTimeout(500);
   p('3b Termin: "Kalender laden" stimmt zu', await page.evaluate(() => localStorage.getItem('consent_v1')), 'all');

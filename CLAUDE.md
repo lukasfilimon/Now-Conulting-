@@ -16,6 +16,12 @@ Darkos Pupille) — Lukas fragen, ob eins davon jetzt dran ist.
   oder "verbessern" und keine Sektionen umstellen, ohne dass Lukas es
   ausdrücklich will. Vorschläge vorher fragen, nie einfach umsetzen.
 - Knöpfe: „Erstgespräch buchen“ (vorher „Klarheitsgespräch“, geändert von Lukas 13.11.2026, überall), im Schluss „Termin auswählen“, alle → `/termin/`.
+- Termin: Calendly `calendly.com/jetzt/erstgespreach` („Kostenloses
+  Erstgespräch“, seit 09.12.2026; vorher `klarheitsgespreach`). Steht in
+  `werkzeuge/inhalte/termin.html` (Einbettung und Direkt-Link), danach
+  `python3 werkzeuge/unterseiten.py`. Benennt Lukas den Termintyp in
+  Calendly um, ändert sich meist auch die Adresse und die alte liefert 404:
+  dann sofort hier nachziehen, sonst kann niemand buchen.
 - `main` ist an das Netlify-Projekt `now-consulting` gekoppelt: **jeder Push
   auf `main` geht sofort live.** Seit 14.11.2026 steht dort die neue Seite in
   der hellen Fassung B (Netlify baut sie mit `werkzeuge/variante.py hell`,
