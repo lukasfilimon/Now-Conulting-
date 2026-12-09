@@ -26,7 +26,12 @@ Darkos Pupille) — Lukas fragen, ob eins davon jetzt dran ist.
   auf `main` geht sofort live.** Seit 14.11.2026 steht dort die neue Seite in
   der hellen Fassung B (Netlify baut sie mit `werkzeuge/variante.py hell`,
   siehe `netlify.toml`). Arbeiten auf einem Zweig. Auf `main` nur, wenn
-  Lukas es sagt. Die Vorschau-Projekte `now-consulting-hell` und
+  Lukas es sagt. **Ausnahme: Ist auf der Live-Seite etwas kaputt (z. B.
+  toter Termin-Link, niemand kann buchen), die Korrektur sofort auf `main`
+  hochladen, ohne zu fragen** („Immer sofort hochladen, wichtig“, Lukas,
+  09.12.2026). Dann nur die Korrektur, auf dem aktuellen `main` aufgesetzt,
+  nicht die übrigen Änderungen vom Zweig; danach live nachprüfen und Lukas
+  Bescheid geben. Die Vorschau-Projekte `now-consulting-hell` und
   `now-consulting-neu` hat Lukas am 16.11.2026 geloescht: fuer eine Vorschau
   bei Bedarf ein neues Projekt anlegen und `_ausgabe/hell` dorthin
   ausliefern; loeschen tut Lukas selbst. Seit 07.12.2026 gibt es dafuer
