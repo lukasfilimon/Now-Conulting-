@@ -6,7 +6,8 @@
    Serifen-Momente in Instrument Serif. Texte kommen aus index.html,
    gebaut mit werkzeuge/variante.py hell.
    ============================================================ */
-@import url('/schriften/schriften.css');
+/* Schriften: /schriften/schriften.css bindet werkzeuge/variante.py direkt im
+   Kopf ein (mit preload), nicht mehr per @import */
 
 body.hell {
   --text: #2B251D;
@@ -152,6 +153,10 @@ body.hell {
    einmal ein (kein CSS-Filter auf der drehenden Flaeche). */
 .hh__mandala { position: absolute; z-index: -2; left: 50%; top: 340px; width: min(1500px, 170vw); aspect-ratio: 1; translate: -50% -50%; pointer-events: none; }
 .hh__mandala .lp-mandala { opacity: 0.3; }
+/* Im Hero steht das Mandala still (Pruefung 09.12.2026): die drehende,
+   maskierte 1500-px-Flaeche kostete am Rechner im Hero die meisten Bilder
+   pro Sekunde; bei 900 s pro Umdrehung sieht man die Drehung ohnehin kaum. */
+.hh__mandala .lp-mandala canvas { animation: none; }
 /* Korn ist reines Schwarz: normal darueber sieht gleich aus wie "multiply",
    kostet aber nicht in jedem Bild eine Mischberechnung */
 .hh__korn { position: absolute; inset: 0; z-index: -1; background-image: var(--korn); opacity: 0.3; pointer-events: none; }
@@ -161,6 +166,8 @@ body.hell {
 .hero--hell .vertrauen__text { color: var(--text-muted); }
 .hero--hell .vertrauen__text strong { color: var(--tinte); }
 .hell .hero--hell .hero__headline { max-width: 15ch; margin: 0 auto; font-size: clamp(2.7rem, 6vw, 5.9rem); line-height: 0.98; color: var(--tinte); text-wrap: balance; }
+/* Am Rechner breiter: drei Zeilen ohne Trennstrich "Unternehmens-/beratung" */
+@media (min-width: 1100px) { .hell .hero--hell .hero__headline { max-width: 20ch; } }
 .hell .hero--hell .glanzwort { color: var(--champagner); }
 .hell.bewegung .hero--hell .glanzwort .wort__innen, .bewegung .hell .hero--hell .glanzwort .wort__innen {
   background-image: linear-gradient(100deg, #6E5214 0%, #8A6A1E 38%, #E2C46F 50%, #8A6A1E 62%, #6E5214 100%);
@@ -186,6 +193,13 @@ body.hell {
 .hh__vollbild { display: none; position: absolute; z-index: 4; top: 10px; right: 10px; width: 44px; height: 44px; place-items: center; padding: 0; border: 0; border-radius: 50%; color: #F4ECDD; background: rgba(13, 11, 9, 0.62); box-shadow: inset 0 0 0 1px rgba(232, 207, 133, 0.35); cursor: pointer; }
 .hh__vollbild svg { width: 20px; height: 20px; }
 .hh__vollbild:focus-visible { outline: 2px solid #E2C97A; outline-offset: 2px; }
+/* Anhalten der stummen Schleife (hell.js, WCAG 2.2.2): gleicher Stil wie
+   der Vollbild-Knopf, nur solange das Video ohne Ton laeuft */
+.hh__pause { display: none; position: absolute; z-index: 4; top: 14px; right: 14px; width: 44px; height: 44px; place-items: center; padding: 0; border: 0; border-radius: 50%; color: #F4ECDD; background: rgba(13, 11, 9, 0.5); box-shadow: inset 0 0 0 1px rgba(232, 207, 133, 0.3); cursor: pointer; opacity: 0.8; transition: opacity 0.2s ease, background-color 0.2s ease; }
+.hh__pause.ist-da { display: grid; }
+.hh__pause:hover { opacity: 1; background: rgba(13, 11, 9, 0.7); }
+.hh__pause svg { width: 18px; height: 18px; }
+.hh__pause:focus-visible { outline: 2px solid #E2C97A; outline-offset: 2px; opacity: 1; }
 .hero--hell .hero-video__poster { background: transparent; }
 .hero--hell .hero-video__bild { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; }
 .hero--hell .hero__video--laeuft .hero-video__bild { opacity: 0; transition: opacity 0.8s ease; }
@@ -225,6 +239,7 @@ body.hell {
   .hero--hell .hero__video iframe { top: -24%; left: -24%; width: 148%; height: 148%; }
   .hero--hell .hero__video.hero__video--ton iframe { inset: 0; width: 100%; height: 100%; }
   .hh__vollbild.ist-da { display: grid; }
+  .hh__pause { top: 10px; right: 10px; }
   .hero--hell .hero-video__play, .hero--hell .hero-video__play svg { width: 72px; height: 72px; }
   .hero--hell .hero-video__hint { left: 16px; bottom: 12px; font-size: 0.8rem; }
   .hell .hh__zahlen.zahlen { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
@@ -281,8 +296,13 @@ body.hell {
 .hell .schritte__navpunkt { color: var(--text-muted); }
 .hell .schritte__navpunkt:hover { color: var(--tinte); }
 .hell .schritte__navpunkt.ist-aktiv { color: var(--tinte); background: linear-gradient(90deg, rgba(201, 168, 76, 0.18), rgba(201, 168, 76, 0.02)); }
-.hell .schritte__navpunkt-nr { color: var(--text-muted); box-shadow: inset 0 0 0 1px rgba(138, 106, 30, 0.3); }
+/* Hell statt fast schwarz (Ueberbleibsel der dunklen Fassung, Ziffern waren
+   kaum lesbar). Deckend, damit die Linie dahinter nicht durchscheint. */
+.hell .schritte__navpunkt-nr { color: var(--text-muted); background: #F4EDDF; box-shadow: inset 0 0 0 1px rgba(138, 106, 30, 0.3); }
 .hell .schritte__navpunkt.ist-erledigt .schritte__navpunkt-nr { color: var(--gold-tief); box-shadow: inset 0 0 0 1px rgba(138, 106, 30, 0.55); }
+/* "1:1." in Instrument Serif kursiv las sich wie "l:l.": Ziffern in Geist,
+   wie bei den Kachel-Titeln (Pruefung 09.12.2026) */
+.hell #zusammenarbeitTitel em, .hell #zusammenarbeitTitel em .wort__innen { font-family: var(--font-body); font-style: normal; font-weight: 520; letter-spacing: -0.03em; }
 .hell .schritt__titel { font-family: var(--font-body); font-weight: 560; letter-spacing: -0.03em; color: var(--tinte); }
 .hell .schritt__bild { box-shadow: 0 20px 40px -24px rgba(40, 25, 5, 0.5); }
 
@@ -435,3 +455,51 @@ body.hell {
 .hell .media-consent__link { color: var(--gold-tief); }
 .hell .danke-schritte h2 { font-family: var(--font-body); font-weight: 560; font-size: 1.2rem; letter-spacing: -0.02em; color: var(--tinte); }
 .hell .danke-schritte__icon { color: var(--gold-tief); }
+
+/* ============================================================
+   FOKUS UND BEDIENBARKEIT (Pruefung 09.12.2026)
+   ============================================================ */
+/* Ein Fokusrahmen fuer die ganze Seite: Gold-Tief auf Hell (5,6:1),
+   Gold-Hell auf den dunklen Buehnen, im Video und in der Cookie-Leiste */
+.hell :focus-visible { outline: 2px solid var(--gold-tief); outline-offset: 3px; }
+.hell .buehne-dunkel :focus-visible, .hell .hh__karte :focus-visible, .hell .cookie-bar :focus-visible { outline-color: #E2C97A; }
+/* Vorschaubilder liegen in Karten mit overflow: hidden: Rahmen nach innen */
+.hell .testi-video__poster:focus-visible, .hell .hero-video__poster:focus-visible { outline: 2px solid #E2C97A; outline-offset: -5px; }
+/* Touch-Ziele mindestens 44 px (Footer-Links, Logo, Spiegel-Schalter) */
+.hell .footer__legal { gap: 0 8px; }
+.hell .footer__legal a, .hell .footer__legal-btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; }
+.hell .kopf__marke { min-width: 44px; min-height: 44px; }
+.hell .spiegel__seite { min-height: 44px; }
+/* Termin: E-Mail-Zeile mit genug Kontrast (vorher 3,66:1), Adresse am Stueck */
+.hell .kalender__alternativ { color: var(--text-muted); }
+.hell .kalender__alternativ a { white-space: nowrap; }
+/* Testimonial-Laufband anhalten (hell.js) */
+.laufband__steuer { display: none; justify-content: flex-end; max-width: var(--max-width, 1240px); margin: 4px auto 0; padding: 0 24px; }
+.laufband__steuer.ist-da { display: flex; }
+.laufband__pause { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; color: var(--tinte); background: var(--karte); box-shadow: 0 0 0 1px rgba(138, 106, 30, 0.22), 0 8px 20px -12px rgba(60, 40, 10, 0.45); cursor: pointer; transition: box-shadow 0.2s ease, translate 0.2s var(--aus); }
+.laufband__pause:hover { translate: 0 -2px; box-shadow: 0 0 0 1px rgba(138, 106, 30, 0.4), 0 10px 24px -12px rgba(60, 40, 10, 0.5); }
+.laufband__pause svg { width: 16px; height: 16px; }
+
+/* 404 im Design der Webseite (Pruefung 09.12.2026) */
+.hell .unterseite--404 { min-height: 100svh; display: grid; place-items: center; padding: 40px 24px; text-align: center;
+  background: radial-gradient(55% 45% at 50% 32%, rgba(226, 196, 111, 0.32), transparent 70%); }
+.unterseite--404 .unterseite__titel { margin: 0; }
+.unterseite--404 p { margin: 16px auto 32px; max-width: 34ch; font-size: 1.1rem; line-height: 1.6; color: var(--text-muted); }
+.unterseite404__marke { display: inline-block; margin-bottom: 30px; border-radius: 50%; }
+.unterseite404__marke img { display: block; width: 64px; height: 64px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(138, 106, 30, 0.25), 0 14px 30px -16px rgba(60, 40, 10, 0.55); }
+
+/* Termin am Handy: die vier Angaben in zwei Spalten statt eines Punkts am
+   Zeilenende (Pruefung 09.12.2026) */
+@media (max-width: 480px) {
+  .unterseite--termin .mini-trust { display: grid; grid-template-columns: repeat(2, auto); justify-content: center; gap: 8px 26px; }
+  .unterseite--termin .mini-trust__dot { display: none; }
+}
+/* Cookie-Leiste am Handy kompakter: ohne Symbol, engere Abstaende. Sie
+   verdeckt so weniger vom ersten Bildschirm. Knoepfe bleiben 44 px hoch. */
+@media (max-width: 560px) {
+  .hell .cookie-bar { padding: 12px 14px; bottom: calc(10px + env(safe-area-inset-bottom)); width: calc(100% - 20px); border-radius: 20px; }
+  .hell .cookie-bar__icon { display: none; }
+  .hell .cookie-bar__inner { gap: 10px; }
+  .hell .cookie-bar__text { font-size: 0.78rem; line-height: 1.45; }
+  .hell .cookie-bar__btn { min-height: 44px; padding: 0 14px; }
+}

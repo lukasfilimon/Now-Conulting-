@@ -44,7 +44,17 @@ for name, (titel, beschreibung, termin) in SEITEN.items():
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>{titel}</title>
   <meta name="description" content="{beschreibung}" />
-{robots}  <meta name="theme-color" content="#0e0c0a" />
+{robots}  <meta property="og:title" content="{titel}" />
+  <meta property="og:description" content="{beschreibung}" />
+  <meta property="og:image" content="https://now-consulting.at/bilder/teilen.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:url" content="https://now-consulting.at/{name}/" />
+  <meta property="og:site_name" content="NOW Consulting" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="de_DE" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="theme-color" content="#0e0c0a" />
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />

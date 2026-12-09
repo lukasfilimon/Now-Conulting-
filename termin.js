@@ -32,6 +32,9 @@
   function loadCalendly() {
     if (!url || box.querySelector('iframe')) return;      // nur einmal
     var ph = box.querySelector('.media-consent');
+    // Lag der Fokus im Platzhalter (Knopf "Kalender laden"), wandert er in
+    // den Kalender statt verloren zu gehen (Pruefung 09.12.2026)
+    var hatteFokus = !!(ph && ph.contains(document.activeElement));
     if (ph) ph.remove();
     box.style.height = '660px';                           // Startwert UND Rueckfallebene
 
@@ -44,6 +47,7 @@
     ifr.title = 'Termin für dein Erstgespräch buchen';
     ifr.style.cssText = 'width:100%;height:100%;border:0;display:block;';
     box.appendChild(ifr);
+    if (hatteFokus) ifr.focus();
   }
 
   function daten(e) {

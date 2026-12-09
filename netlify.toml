@@ -12,6 +12,14 @@
   command = "python3 werkzeuge/variante.py hell"
   publish = "_ausgabe/hell"
 
+# http://www direkt auf https ohne www, in einem Sprung statt zwei
+# (Pruefung 09.12.2026). Greift nur auf der echten Domain.
+[[redirects]]
+  from = "http://www.now-consulting.at/*"
+  to = "https://now-consulting.at/:splat"
+  status = 301
+  force = true
+
 # Arbeitsdateien sind nicht oeffentlich. Netlify kann nur Pfade am Ende
 # platzhaltern, keine Dateiendungen: "/*.md" greift nie, jede Datei
 # einzeln nennen.
@@ -69,6 +77,13 @@
 # nur ueber fonts.css?v=N.
 [[headers]]
   for = "/fonts/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# Schriften der hellen Fassung ebenso (Pruefung 09.12.2026). Neue Fassung
+# nur mit neuem Dateinamen.
+[[headers]]
+  for = "/schriften/*"
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
 

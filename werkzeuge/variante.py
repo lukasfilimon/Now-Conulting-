@@ -34,6 +34,13 @@ def nimm(muster, text, name):
 
 def kopf_und_assets(html):
     """Eigenes CSS/JS der Variante einhaengen, body markieren, dunkle Buehnen setzen."""
+    # Schriften der Variante direkt im Kopf (vorher @import in hell.css: die
+    # Hero-Schriften kamen erst nach hell.css, Pruefung 09.12.2026)
+    html = html.replace('<link rel="stylesheet" href="/fonts/fonts.css?v=2" />',
+                        '<link rel="preload" href="/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />\n'
+                        '  <link rel="preload" href="/schriften/instrument-serif-latin-italic.woff2" as="font" type="font/woff2" crossorigin />\n'
+                        '  <link rel="stylesheet" href="/fonts/fonts.css?v=2" />\n'
+                        '  <link rel="stylesheet" href="/schriften/schriften.css" />', 1)
     html = html.replace('<link rel="stylesheet" href="/seite.css" />',
                         f'<link rel="stylesheet" href="/seite.css" />\n  <link rel="stylesheet" href="/{NAME}.css" />', 1)
     html = html.replace('<meta name="theme-color" content="#0e0c0a" />', '<meta name="theme-color" content="#F7F2E9" />')
@@ -85,6 +92,9 @@ schreib(os.path.join(ZIEL, 'index.html'), kopf_und_assets(start))
 for seite in ('termin', 'impressum', 'datenschutz', 'agb', 'danke'):
     p = os.path.join(ZIEL, seite, 'index.html')
     schreib(p, kopf_und_assets(lies(p)))
+# 404 ebenso im Design der Variante (Pruefung 09.12.2026)
+p404 = os.path.join(ZIEL, '404.html')
+schreib(p404, kopf_und_assets(lies(p404)))
 
 # 4. netlify.toml im Ausgabeordner: ohne Bau-Schritt, der Ordner IST die
 #    Seite (die Wurzel-netlify.toml baut erst hierher). Weiterleitungen und

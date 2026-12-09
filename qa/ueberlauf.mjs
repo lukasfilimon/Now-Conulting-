@@ -43,6 +43,14 @@ for (const breite of BREITEN) {
       const s = getComputedStyle(el);
       if (s.display === 'none' || s.visibility === 'hidden' || parseFloat(s.opacity) < 0.1) continue;
       if (el.closest('[aria-hidden="true"], [hidden]')) continue;
+      // Nur fuer Vorleseprogramme (absichtlich auf 1 px beschnitten)
+      if (el.closest('.nur-vorlesen')) continue;
+      // Unsichtbar ueber einen Vorfahren (z. B. nicht aktive der 7 Schritte,
+      // die per opacity statt visibility ausgeblendet sind)
+      let unsichtbar = false;
+      for (let v = el.parentElement; v && v !== document.body; v = v.parentElement)
+        if (parseFloat(getComputedStyle(v).opacity) < 0.1) { unsichtbar = true; break; }
+      if (unsichtbar) continue;
       // Absichtlich angeschnitten (z. B. Video, das ueber den Rand ragt, damit
       // Vimeos "Unmute" ausserhalb liegt): data-zuschnitt am Rahmen
       if (el.closest('[data-zuschnitt]')) continue;

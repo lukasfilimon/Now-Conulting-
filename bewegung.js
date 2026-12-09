@@ -88,9 +88,9 @@
       Array.prototype.slice.call(knoten.childNodes).forEach(function (k) {
         if (k.nodeType === 3) {
           var frag = document.createDocumentFragment();
-          k.textContent.split(/(\s+)/).forEach(function (teil) {
+          k.textContent.split(/([^\S\u00A0]+)/).forEach(function (teil) {
             if (!teil) return;
-            if (/^\s+$/.test(teil)) { frag.appendChild(document.createTextNode(teil)); return; }
+            if (/^[^\S\u00A0]+$/.test(teil)) { frag.appendChild(document.createTextNode(teil)); return; }
             var wort = document.createElement('span');
             wort.className = 'wort';
             var innen = document.createElement('span');
@@ -109,6 +109,9 @@
     el.classList.add('ist-geteilt');
   }
   if (BEWEGUNG) document.querySelectorAll('[data-woerter]').forEach(teileWoerter);
+  // Erst jetzt duerfen Untertitel, Knopf und Videokarte einblenden (seite.css)
+  var heroFuerIntro = document.getElementById('hero');
+  if (heroFuerIntro) heroFuerIntro.classList.add('woerter-da');
 
   // 2b. Videokarte: Neigung, Lichtreflex, Aura. Nur mit Maus.
   var hero = document.getElementById('hero');
@@ -210,15 +213,18 @@
         modus = 'hand';
         vonHand = b.getAttribute('data-seite') === 'innen';
         zustand.forEach(function (z) { z.gedreht = false; });
+        karten.forEach(function (k) { k.classList.remove('von-hand'); });
         anwenden();
       });
     });
     karten.forEach(function (k, i) {
       if (FEINER_ZEIGER) {
-        k.addEventListener('pointerenter', function () { zustand[i].gedreht = true; anwenden(); });
-        k.addEventListener('pointerleave', function () { zustand[i].gedreht = false; anwenden(); });
+        // von-hand: ohne Spaltenversatz und mit schnellerem Anlauf drehen
+        // (seite.css); der Versatz gilt nur beim Drehen durch Scrollen
+        k.addEventListener('pointerenter', function () { k.classList.add('von-hand'); zustand[i].gedreht = true; anwenden(); });
+        k.addEventListener('pointerleave', function () { k.classList.add('von-hand'); zustand[i].gedreht = false; anwenden(); });
       } else {
-        k.addEventListener('click', function () { zustand[i].gedreht = !zustand[i].gedreht; anwenden(); });
+        k.addEventListener('click', function () { k.classList.add('von-hand'); zustand[i].gedreht = !zustand[i].gedreht; anwenden(); });
       }
     });
     function pruefeLage() {
@@ -230,7 +236,7 @@
         var soll = zustand[i].auto ? mitte < vh * 0.66 : mitte < vh * 0.56;
         if (soll !== zustand[i].auto) { zustand[i].auto = soll; geaendert = true; }
       });
-      if (geaendert) anwenden();
+      if (geaendert) { karten.forEach(function (k) { k.classList.remove('von-hand'); }); anwenden(); }
       return false;
     }
     var lauf = aufgabe(pruefeLage);
@@ -846,6 +852,16 @@
           })(t0);
         }
         if (!IO) return;
+        // Vorlesen: der Endwert steht fest daneben, die laufende Zahl ist
+        // stumm (sonst hiess es "0 € → 0 €", Pruefung 09.12.2026)
+        var betrag = z.closest('.phase__betrag');
+        if (betrag && !betrag.hasAttribute('aria-hidden')) {
+          var vorlesen = document.createElement('span');
+          vorlesen.className = 'nur-vorlesen';
+          vorlesen.textContent = betrag.textContent.replace(/\s+/g, ' ').replace('→', 'bis');
+          betrag.parentNode.insertBefore(vorlesen, betrag);
+          betrag.setAttribute('aria-hidden', 'true');
+        }
         z.textContent = '0';
         var io = new IntersectionObserver(function (e) { if (e[0].isIntersecting) { los(); io.disconnect(); } }, { threshold: 1 });
         io.observe(z);

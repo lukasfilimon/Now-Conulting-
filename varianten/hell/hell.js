@@ -83,6 +83,88 @@
   });
 })();
 
+/* Trailer im Hintergrund (Pruefung 09.12.2026)
+   - Haelt an, sobald die Karte aus dem Bild ist oder der Tab verdeckt:
+     vorher lud Vimeo am Handy rund 49 MB pro Minute weiter, auch weit unten.
+   - Eigener Knopf zum Anhalten (WCAG 2.2.2), oben rechts in der Karte, nur
+     solange das Video stumm in Schleife laeuft. Mit Ton hat Vimeo seine Leiste.
+   - Im stummen Modus ist das iframe kein Tab-Ziel: Vimeos Bedienelemente
+     liegen dann teils ausserhalb der Karte (vergroessert, hell.css) und
+     waren 9 unsichtbare Tab-Stopps. Mit Ton wieder normal erreichbar.
+   - Der vorgelesene Name des grossen Knopfs folgt dem sichtbaren Hinweis. */
+(function () {
+  'use strict';
+  var box = document.getElementById('heroVideo');
+  var karte = document.querySelector('.hh__karte');
+  if (!box || !karte) return;
+  var poster = document.getElementById('hero-video-poster');
+  var PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6.5" y="5" width="3.6" height="14" rx="1"/><rect x="13.9" y="5" width="3.6" height="14" rx="1"/></svg>';
+  var PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a.8.8 0 0 0 1.2.7l10.4-6.5a.8.8 0 0 0 0-1.4L9.2 4.8A.8.8 0 0 0 8 5.5z"/></svg>';
+
+  var knopf = document.createElement('button');
+  knopf.type = 'button';
+  knopf.className = 'hh__pause';
+  knopf.setAttribute('aria-label', 'Hintergrundvideo anhalten');
+  knopf.setAttribute('aria-pressed', 'false');
+  knopf.innerHTML = PAUSE;
+  karte.appendChild(knopf);
+
+  var angehalten = false, imBild = true;
+  function stumm() { return box.classList.contains('hero__video--laeuft') && !box.classList.contains('hero__video--ton'); }
+  function spieler() { return window.heroPlayer || null; }
+  function abgleichen() {
+    var p = spieler();
+    if (!p || !stumm()) return;
+    if (angehalten || !imBild || document.hidden) p.pause().catch(function () {});
+    else p.play().catch(function () {});
+  }
+  function zustand() {
+    var s = stumm();
+    knopf.classList.toggle('ist-da', s);
+    var f = box.querySelector('iframe');
+    if (f) {
+      if (box.classList.contains('hero__video--ton')) { f.removeAttribute('tabindex'); f.removeAttribute('aria-hidden'); }
+      else { f.setAttribute('tabindex', '-1'); f.setAttribute('aria-hidden', 'true'); }
+    }
+    var hint = box.querySelector('.hero-video__hint');
+    if (poster && hint && hint.textContent) poster.setAttribute('aria-label', hint.textContent.trim());
+  }
+  zustand();
+  if ('MutationObserver' in window) new MutationObserver(zustand).observe(box, { attributes: true, attributeFilter: ['class'], childList: true });
+
+  knopf.addEventListener('click', function () {
+    angehalten = !angehalten;
+    knopf.setAttribute('aria-pressed', angehalten ? 'true' : 'false');
+    knopf.setAttribute('aria-label', angehalten ? 'Hintergrundvideo abspielen' : 'Hintergrundvideo anhalten');
+    knopf.innerHTML = angehalten ? PLAY : PAUSE;
+    abgleichen();
+  });
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(function (e) { imBild = e[0].isIntersecting; abgleichen(); }).observe(karte);
+  }
+  document.addEventListener('visibilitychange', abgleichen);
+})();
+
+/* Video-Platzhalter vorlesbar machen (Pruefung 09.12.2026): Live Events
+   hiessen alle nur "Video ansehen"; jetzt mit Titel. Der sichtbare Hinweis
+   "Mit Klick werden Cookies akzeptiert" wird als Beschreibung verknuepft,
+   damit Screenreader ihn trotz eigenem Namen vorlesen. */
+var hinweisNr = 0;
+function hinweiseVerknuepfen() {
+  document.querySelectorAll('.testi-video__poster[role="button"]').forEach(function (p) {
+    var fig = p.closest('.testi-video');
+    var t = fig && fig.getAttribute('data-titel');
+    if (t && !p.getAttribute('aria-label')) p.setAttribute('aria-label', 'Video ansehen: ' + t);
+    var h = p.querySelector('.testi-video__consent');
+    if (h && !p.hasAttribute('aria-describedby')) {
+      if (!h.id) h.id = 'cookie-hinweis-' + (++hinweisNr);
+      p.setAttribute('aria-describedby', h.id);
+    }
+  });
+}
+hinweiseVerknuepfen();
+document.addEventListener('DOMContentLoaded', hinweiseVerknuepfen);
+
 /* Testimonial-Videos: Vorschaubild, Player erst auf Klick (13.11.2026)
    kern.js setzt nach der Zustimmung in jede .testi-video[data-vimeo] sofort
    einen Vimeo-Player. Im Laufband waren das mit den Kopien 24 Player, die
@@ -112,6 +194,7 @@
       p.setAttribute('aria-label', 'Video ansehen' + (t ? ': ' + t : ''));
     });
   });
+  hinweiseVerknuepfen();
 
   // Nach der Zustimmung den Hinweis "Mit Klick werden Cookies akzeptiert" weg
   function freigeben() {
@@ -119,6 +202,7 @@
       p.classList.remove('is-blocked');
       var h = p.querySelector('.testi-video__consent');
       if (h) h.remove();
+      p.removeAttribute('aria-describedby');
     });
   }
 
@@ -130,8 +214,10 @@
     freigeben();
     var f = window.baueVimeoIframe(id[0], fig.getAttribute('data-titel') || '', false, fig.getAttribute('data-hash'), 'dnt=1&autoplay=1');
     if (fig.closest('[data-klon]')) f.tabIndex = -1;
+    var hatteFokus = fig.contains(document.activeElement);
     f.addEventListener('load', function () { var ph = fig.querySelector('.testi-video__poster'); if (ph) ph.remove(); });
     fig.insertBefore(f, fig.firstChild);
+    if (hatteFokus) f.focus();
     fig.dispatchEvent(new CustomEvent('video-start', { bubbles: true, detail: { iframe: f } }));
   }
 
@@ -176,7 +262,9 @@
   var baender = reihen.map(function (reihe, i) {
     var spur = reihe.querySelector('.karussell__spur');
     var original = Array.prototype.slice.call(spur.children);
-    return { reihe: reihe, spur: spur, original: original, vorlagen: original.map(vorlage),
+    // Vorlagen erst beim ersten Aufbau: das Klonen laedt die Vorschaubilder,
+    // am Handy (kein Laufband) also ~480 KB umsonst (Pruefung 09.12.2026)
+    return { reihe: reihe, spur: spur, original: original, vorlagen: null,
              richtung: i % 2 === 0 ? 1 : -1, x: 0, v: 1, runde: 0, maus: false, spielt: false, sichtbar: false, an: false, klone: null };
   });
 
@@ -203,6 +291,7 @@
   }
   function aufbauen(b) {
     if (b.an) return;
+    if (!b.vorlagen) b.vorlagen = b.original.map(vorlage);
     b.klone = [];
     var frei = zugestimmt();
     for (var r = 0; r < 2; r++) b.vorlagen.forEach(function (k) {
@@ -210,6 +299,9 @@
       c.setAttribute('aria-hidden', 'true');
       c.setAttribute('data-klon', '');
       c.querySelectorAll('a, button, [tabindex], [role="button"]').forEach(function (el) { el.tabIndex = -1; });
+      // Kopien ohne ids (sonst doppelt) und ohne Verweise darauf
+      c.querySelectorAll('[id]').forEach(function (el) { el.removeAttribute('id'); });
+      c.querySelectorAll('[aria-describedby]').forEach(function (el) { el.removeAttribute('aria-describedby'); });
       if (frei) c.querySelectorAll('.testi-video__poster.is-blocked').forEach(function (p) {
         p.classList.remove('is-blocked');
         var h = p.querySelector('.testi-video__consent');
@@ -239,7 +331,7 @@
     var weiter = false;
     baender.forEach(function (b) {
       if (!b.an || !b.sichtbar || !b.runde) return;
-      var halt = b.maus || b.spielt || document.hidden;
+      var halt = b.maus || b.spielt || angehalten || document.hidden;
       b.v += ((halt ? 0 : 1) - b.v) * Math.min(1, dt * 5);   // weich anhalten und anfahren
       b.x += b.richtung * GESCHWINDIGKEIT * b.v * dt;
       if (b.x > 0) b.x -= b.runde;
@@ -251,7 +343,40 @@
   }
   function wecke() { if (!laeuft) { laeuft = true; requestAnimationFrame(bild); } }
 
+  // Anhalten fuer alle (WCAG 2.2.2, Pruefung 09.12.2026): ein Knopf unter
+  // den Reihen haelt beide an. Wer mit der Tastatur hineingeht, bekommt die
+  // Reihe als normales Karussell ohne Kopien: dann scrollt der Browser die
+  // fokussierte Karte ins Bild, statt dass der Fokus ausserhalb liegt.
+  var angehalten = false;
+  var steuer = document.createElement('div');
+  steuer.className = 'laufband__steuer';
+  var pause = document.createElement('button');
+  pause.type = 'button';
+  pause.className = 'laufband__pause';
+  var ICON_PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6.5" y="5" width="3.6" height="14" rx="1"/><rect x="13.9" y="5" width="3.6" height="14" rx="1"/></svg>';
+  var ICON_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a.8.8 0 0 0 1.2.7l10.4-6.5a.8.8 0 0 0 0-1.4L9.2 4.8A.8.8 0 0 0 8 5.5z"/></svg>';
+  function pauseZeigen() {
+    pause.innerHTML = angehalten ? ICON_PLAY : ICON_PAUSE;
+    pause.setAttribute('aria-label', angehalten ? 'Testimonials weiterlaufen lassen' : 'Testimonials anhalten');
+    pause.setAttribute('aria-pressed', angehalten ? 'true' : 'false');
+  }
+  pauseZeigen();
+  pause.addEventListener('click', function () { angehalten = !angehalten; pauseZeigen(); wecke(); });
+  steuer.appendChild(pause);
+  var letzteReihe = reihen[reihen.length - 1];
+  letzteReihe.parentNode.insertBefore(steuer, letzteReihe.nextSibling);
+
+  function tastaturFokus(el) { try { return el.matches(':focus-visible'); } catch (e) { return false; } }
+
   baender.forEach(function (b) {
+    b.reihe.addEventListener('focusin', function (e) {
+      if (b.an && tastaturFokus(e.target)) { abbauen(b); b.vonTastatur = true; }
+    });
+    b.reihe.addEventListener('focusout', function (e) {
+      if (!b.vonTastatur || (e.relatedTarget && b.reihe.contains(e.relatedTarget))) return;
+      b.vonTastatur = false;
+      if (BREIT.matches) { aufbauen(b); wecke(); }
+    });
     b.reihe.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') b.maus = true; });
     b.reihe.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') { b.maus = false; wecke(); } });
     // Ein Video startet (Vorschaubild angeklickt): Reihe steht, bis es pausiert
@@ -272,7 +397,8 @@
   baender.forEach(function (b) { b.spur.querySelectorAll('iframe').forEach(function (f) { beobachte(b, f); }); });
 
   function pruefe() {
-    baender.forEach(function (b) { if (BREIT.matches) aufbauen(b); else abbauen(b); });
+    baender.forEach(function (b) { if (BREIT.matches && !b.vonTastatur) aufbauen(b); else abbauen(b); });
+    steuer.classList.toggle('ist-da', BREIT.matches);
     wecke();
   }
   BREIT.addEventListener ? BREIT.addEventListener('change', pruefe) : BREIT.addListener(pruefe);

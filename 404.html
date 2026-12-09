@@ -5,14 +5,25 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Nicht gefunden</title>
   <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#0e0c0a" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <!-- Im Design der Webseite (Pruefung 09.12.2026): werkzeuge/variante.py
+       haengt die Schriften und das CSS der Variante an wie bei den
+       Unterseiten. Texte unveraendert. -->
   <link rel="stylesheet" href="/fonts/fonts.css?v=2" />
   <link rel="stylesheet" href="/kern.css" />
+  <link rel="stylesheet" href="/seite.css" />
 </head>
-<body style="display:flex;align-items:center;justify-content:center;min-height:100vh;text-align:center;padding:24px">
-  <div>
-    <h1 style="font-family:var(--font-display);color:var(--white);margin-bottom:12px">Diese Seite gibt es nicht.</h1>
-    <p style="color:var(--text-muted);margin-bottom:24px">Der Link stimmt nicht oder die Seite wurde entfernt.</p>
-    <a href="/" class="btn btn--gold">Zur Startseite</a>
-  </div>
+<body class="unterseite-body">
+  <main class="unterseite unterseite--404">
+    <div>
+      <a href="/" class="unterseite404__marke" aria-label="NOW Consulting, zur Startseite"><img src="/now-logo.webp" width="240" height="240" alt="" /></a>
+      <h1 class="unterseite__titel">Diese Seite gibt es nicht.</h1>
+      <p>Der Link stimmt nicht oder die Seite wurde entfernt.</p>
+      <a href="/" class="btn btn--gold btn--large">Zur Startseite</a>
+    </div>
+  </main>
 </body>
 </html>
