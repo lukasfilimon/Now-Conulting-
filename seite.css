@@ -1048,6 +1048,101 @@ html { scroll-behavior: smooth; }
 }
 @media (prefers-reduced-motion: reduce) { .kalender__skizze-karte::after { animation: none; display: none; } }
 
+/* Eigener Kalender (buchung.js, Lukas 10.12.2026): schwarze Buehne mit
+   NOW-Logo, freie Tage in Gold, dann Uhrzeiten, dann Angaben. Ohne JS oder
+   wenn /api/termine nicht antwortet (.ist-rueckfall), steht wie bisher die
+   Calendly-Einbettung (.kalender) da. Das Raster hat immer sechs Zeilen,
+   damit beim Blaettern und beim Laden nichts springt. */
+.buchung { display: none; }
+.js .termin-buchen:not(.ist-rueckfall) .buchung { display: block; }
+.js .termin-buchen:not(.ist-rueckfall) .kalender { display: none; }
+.buchung {
+  --b-text: #EFE6D6; --b-hell: #F6EFE2; --b-leise: #B3AA9C; --b-gold: #E2C97A;
+  position: relative; max-width: 560px; margin: 8px auto 0; padding: 34px 34px 26px;
+  border-radius: 28px; text-align: center; color: var(--b-text); scroll-margin-top: 96px;
+  background: radial-gradient(90% 55% at 100% 0%, rgba(201, 168, 76, 0.24), transparent 60%), linear-gradient(180deg, #1C1712, #0D0B09);
+  box-shadow: 0 0 0 1px rgba(226, 201, 122, 0.35), 0 0 0 8px rgba(255, 255, 255, 0.55), 0 0 0 9px rgba(138, 106, 30, 0.14), 0 40px 80px -40px rgba(60, 40, 10, 0.5);
+}
+.js .termin-buchen:not(.ist-rueckfall) + .kalender__alternativ { margin-top: 44px; }
+.buchung__logo { display: block; width: 64px; height: 64px; margin: 0 auto 14px; overflow: hidden; border-radius: 50%; box-shadow: 0 0 0 1px rgba(226, 201, 122, 0.45), 0 0 30px rgba(201, 168, 76, 0.35); }
+.buchung__logo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.buchung__buehne { position: relative; }
+.buchung__ansicht > :not(.buchung__zurueck) { animation: buchungEin 0.36s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes buchungEin { from { opacity: 0; transform: translateY(8px); } }
+.buchung__titel { margin: 0; font-family: var(--font-body); font-weight: 520; font-size: clamp(1.5rem, 3.6vw, 1.85rem); line-height: 1.2; letter-spacing: -0.03em; color: var(--b-hell); }
+.buchung__titel:focus { outline: none; }
+.buchung__titel em { font-family: var(--font-display); font-style: italic; font-weight: 400; font-size: 1.1em; letter-spacing: 0; color: var(--b-gold); }
+
+/* Monat und Tage */
+.buchung__monat { display: flex; align-items: center; justify-content: space-between; margin: 18px 0 14px; }
+.buchung__monatsname { font-weight: 560; font-size: 1.05rem; letter-spacing: -0.01em; color: var(--b-hell); }
+.buchung__pfeil { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid rgba(226, 201, 122, 0.4); border-radius: 50%; background: transparent; color: var(--b-gold); cursor: pointer; transition: background-color 0.2s, border-color 0.2s; }
+.buchung__pfeil svg { width: 18px; height: 18px; }
+.buchung__pfeil:hover:not(:disabled) { background: rgba(201, 168, 76, 0.16); border-color: rgba(226, 201, 122, 0.8); }
+.buchung__pfeil:disabled { opacity: 0.3; cursor: default; }
+.buchung__wochentage, .buchung__tage { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); justify-items: center; }
+.buchung__wochentage { margin-bottom: 8px; font-size: 0.72rem; font-weight: 560; line-height: 16px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--b-leise); }
+.buchung__tage { row-gap: 6px; align-content: start; min-height: 306px; }
+.buchung__tag { position: relative; display: grid; place-items: center; width: calc(100% - 4px); max-width: 46px; aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; background: none; font: 500 0.98rem/1 var(--font-body); font-variant-numeric: tabular-nums; color: rgba(239, 230, 214, 0.3); }
+.buchung__tag.ist-leer { visibility: hidden; }
+.buchung__tag.ist-frei { font-weight: 650; color: var(--b-hell); background: rgba(201, 168, 76, 0.16); box-shadow: inset 0 0 0 1px rgba(226, 201, 122, 0.4); cursor: pointer; transition: background-color 0.2s, box-shadow 0.2s; }
+.buchung__tag.ist-frei:hover { background: rgba(201, 168, 76, 0.32); box-shadow: inset 0 0 0 1px rgba(226, 201, 122, 0.8); }
+.buchung__tag.ist-gewaehlt { color: #15110B; background: linear-gradient(180deg, #EBD083, #B9963F); box-shadow: 0 8px 22px -8px rgba(201, 168, 76, 0.8); }
+.buchung__tag.ist-heute::after { content: ''; position: absolute; bottom: 6px; left: 50%; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: currentColor; }
+.buchung__tage--laedt i { display: block; width: calc(100% - 4px); max-width: 46px; aspect-ratio: 1; border-radius: 50%; background: rgba(239, 230, 214, 0.07); animation: buchungPuls 1.4s ease-in-out infinite; }
+@keyframes buchungPuls { 50% { opacity: 0.4; } }
+.buchung__skizze-titel, .buchung__skizze-monat { display: block; border-radius: 8px; background: rgba(239, 230, 214, 0.08); }
+.buchung__skizze-titel { width: 62%; height: 28px; margin: 3px auto 5px; }
+.buchung__skizze-monat { width: 40%; height: 14px; margin: 33px auto 53px; }
+.buchung__leer { margin: 14px 0 0; font-size: 0.92rem; line-height: 1.6; color: var(--b-leise); }
+.buchung__leer a, .buchung__meldung a, .buchung__recht a { color: var(--b-gold); text-decoration: underline; text-underline-offset: 3px; }
+
+/* Uhrzeiten */
+.buchung__zurueck { position: absolute; top: -68px; left: -10px; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 16px 0 10px; border: 1px solid rgba(226, 201, 122, 0.3); border-radius: 999px; background: transparent; font: 520 0.9rem/1 var(--font-body); color: var(--b-text); cursor: pointer; transition: border-color 0.2s, color 0.2s; }
+.buchung__zurueck svg { width: 16px; height: 16px; }
+.buchung__zurueck:hover { border-color: rgba(226, 201, 122, 0.8); color: var(--b-gold); }
+.buchung__zurueck--mitte { position: static; padding: 0 20px; }
+.buchung__datum { margin: 6px 0 20px; font-size: 0.98rem; color: var(--b-leise); }
+.buchung__zeiten { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.buchung__zeit { min-height: 50px; padding: 0; border: 1px solid rgba(226, 201, 122, 0.42); border-radius: 14px; background: rgba(201, 168, 76, 0.08); font: 600 1rem/1 var(--font-body); font-variant-numeric: tabular-nums; color: var(--b-hell); cursor: pointer; transition: background-color 0.2s, border-color 0.2s; }
+.buchung__zeit:hover { background: rgba(201, 168, 76, 0.24); border-color: rgba(226, 201, 122, 0.85); }
+@media (min-width: 600px) { .buchung__zeiten { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* Angaben */
+.buchung__wahl { display: inline-block; margin: 10px 0 22px; padding: 8px 16px; border-radius: 999px; background: rgba(201, 168, 76, 0.14); font-size: 0.95rem; font-weight: 520; color: var(--b-gold); }
+.buchung__form { display: grid; gap: 14px; text-align: left; }
+.buchung__feld label { display: block; margin-bottom: 6px; font-size: 0.86rem; font-weight: 560; color: var(--b-text); }
+.buchung__feld input, .buchung__tel select { width: 100%; height: 52px; padding: 0 16px; border: 1px solid rgba(239, 230, 214, 0.2); border-radius: 14px; background: rgba(255, 255, 255, 0.05); font: 400 16px var(--font-body); color: var(--b-hell); transition: border-color 0.2s, box-shadow 0.2s; }
+.buchung__feld input:focus, .buchung__tel select:focus { outline: none; border-color: var(--b-gold); box-shadow: 0 0 0 3px rgba(226, 201, 122, 0.25); }
+.buchung__feld input[aria-invalid="true"] { border-color: #E08A6E; }
+.buchung__tel { display: grid; grid-template-columns: 108px minmax(0, 1fr); gap: 8px; }
+.buchung__tel select { -webkit-appearance: none; appearance: none; padding: 0 30px 0 14px; cursor: pointer; background: rgba(255, 255, 255, 0.05) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23E2C97A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center / 16px; }
+.buchung__tel option { color: #14110D; background: #fff; }
+.buchung__hinweis { margin: 6px 0 0; font-size: 0.82rem; line-height: 1.5; color: var(--b-leise); }
+.buchung__fehler { margin: 6px 0 0; font-size: 0.84rem; line-height: 1.4; color: #F0A58C; }
+.buchung__fehler:empty, .buchung__meldung:empty { display: none; }
+.buchung__meldung { margin: 0; padding: 12px 14px; border-radius: 12px; background: rgba(224, 138, 110, 0.12); font-size: 0.92rem; line-height: 1.5; color: #F4C3B2; }
+.buchung__senden { width: 100%; margin-top: 4px; }
+.buchung__senden[aria-busy="true"] { opacity: 0.7; cursor: progress; }
+.buchung__recht { margin: 0; font-size: 0.8rem; line-height: 1.5; text-align: center; color: var(--b-leise); }
+.buchung__honig { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+
+/* Rand: Zeitzone, Vorschau-Schild, Text nach der Vorschau-Buchung */
+.buchung__zone { margin: 18px 0 0; font-size: 0.8rem; line-height: 1.5; color: var(--b-leise); }
+.buchung__schild { width: fit-content; margin: -12px auto 16px; padding: 6px 12px; border-radius: 999px; background: #F3EAD7; font-size: 0.78rem; font-weight: 560; color: #3D2F12; }
+.buchung__demo-text { max-width: 400px; margin: 0 auto 22px; line-height: 1.6; color: var(--b-leise); }
+@media (max-width: 560px) {
+  .buchung { padding: 26px 16px 20px; border-radius: 22px; }
+  .buchung__logo { width: 56px; height: 56px; margin-bottom: 12px; }
+  .buchung__zurueck { top: -62px; left: 0; }
+  .buchung__schild { margin-top: -6px; padding: 5px 10px; font-size: 0.7rem; }
+  .buchung__monat { margin: 16px 0 12px; }
+  .buchung__tage { min-height: calc(6 * min(46px, (100vw - 80px) / 7 - 4px) + 30px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .buchung__ansicht > :not(.buchung__zurueck), .buchung__tage--laedt i { animation: none; }
+}
+
 .media-consent {
   display: flex;
   flex-direction: column;

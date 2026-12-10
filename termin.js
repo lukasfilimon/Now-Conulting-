@@ -13,6 +13,10 @@
      eigenen Kasten. Startwert 660 px, danach meldet Calendly die Hoehe.
    - Nach der Buchung (calendly.event_scheduled): NOW_LEAD + Lead mit
      derselben eventID, ohne value/currency, dann weiter auf /danke/.
+   - Seit Dezember 2026 steht davor der eigene Kalender (buchung.js). Solange
+     er laeuft, laedt hier nichts. Antwortet /api/termine nicht, schaltet
+     buchung.js auf diese Einbettung zurueck (window.terminRueckfall); kommt
+     buchung.js gar nicht hoch, nach 10 s von hier aus.
    ============================================================ */
 (function () {
   'use strict';
@@ -26,6 +30,14 @@
   // Die dunkle Fassung der Webseite faerbt den Kalender dunkel ein; die
   // helle nutzt Calendlys eigene weisse Karte (Kit: nur primary_color).
   var DUNKEL = !document.body.classList.contains('hell');
+
+  var huelle = document.getElementById('termin-buchen');
+  var eigene = document.getElementById('buchung');
+  // Der eigene Kalender ist dran, solange JS laeuft und nicht zurueckgeschaltet ist
+  function eigenerKalender() {
+    return !!(huelle && eigene && document.documentElement.classList.contains('js')
+      && !huelle.classList.contains('ist-rueckfall'));
+  }
 
   function zugestimmt() { try { return localStorage.getItem('consent_v1') === 'all'; } catch (e) { return false; } }
 
@@ -99,6 +111,7 @@
 
   // NOW-Ziel-Event: genau einmal pro Buchung, nur mit geladenem Pixel
   var nowEventFired = false;
+  window.nowLeadMelden = function () { fireNowConversion(); };   // fuer buchung.js
   function fireNowConversion() {
     if (nowEventFired) return;
     if (typeof fbq !== 'function') return;
@@ -125,6 +138,17 @@
     loadCalendly();
   });
   var zustimmen = document.getElementById('cookie-accept');
-  if (zustimmen) zustimmen.addEventListener('click', loadCalendly);
-  if (zugestimmt()) loadCalendly();
+  if (zustimmen) zustimmen.addEventListener('click', function () { if (!eigenerKalender()) loadCalendly(); });
+
+  window.terminRueckfall = function () {
+    if (huelle) huelle.classList.add('ist-rueckfall');
+    if (zugestimmt()) loadCalendly();
+  };
+  if (eigenerKalender()) {
+    setTimeout(function () {
+      if (eigenerKalender() && !eigene.hasAttribute('data-bereit')) window.terminRueckfall();
+    }, 10000);
+  } else if (zugestimmt()) {
+    loadCalendly();
+  }
 })();

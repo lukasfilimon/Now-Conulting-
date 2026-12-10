@@ -279,14 +279,140 @@ for (const w of [320, 360, 375, 390, 414, 768, 1024, 1280, 1440]) {
 }
 console.log('  OK   2 kein Ueberstand auf 9 Breiten x 5 Seiten (gesammelt)');
 
+// --- 3h. Eigener Kalender (buchung.js, Lukas 10.12.2026): /api/termine und
+// /api/buchen nachgestellt. Laedt nichts von Calendly, auch nicht mit
+// Zustimmung; Tag -> Uhrzeit -> Angaben; Pflichtfelder; Nummer mit
+// Vorwahl; Buchung -> genau einmal NOW_LEAD + Lead -> /danke/.
+{
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, timezoneId: 'Europe/Vienna', locale: 'de-AT' });
+  await ctx.addInitScript(() => { try { localStorage.setItem('consent_v1', 'all'); } catch (e) {} });
+  const anfragen = [], monate = [], buchungen = [];
+  let antwortBuchen = { status: 200, body: { ok: true } };
+  await ctx.route('**/*', r => {
+    const u = r.request().url();
+    if (!u.startsWith(BASIS)) { anfragen.push(u); return r.fulfill({ status: 200, body: '' }); }
+    const pfad = new URL(u).pathname;
+    if (pfad === '/api/termine') {
+      const m = new URL(u).searchParams.get('monat'); monate.push(m);
+      const [j, mo] = m.split('-').map(Number), zeiten = [];
+      for (let t = 1; t <= 28; t++) {
+        if ([0, 6].includes(new Date(Date.UTC(j, mo - 1, t)).getUTCDay())) continue;
+        if (Date.UTC(j, mo - 1, t, 8, 0) < Date.now() + 3600e3) continue;   // nur ganze Tage in der Zukunft
+        zeiten.push(new Date(Date.UTC(j, mo - 1, t, 8, 0)).toISOString(), new Date(Date.UTC(j, mo - 1, t, 13, 30)).toISOString());
+      }
+      return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ zeiten }) });
+    }
+    if (pfad === '/api/buchen') {
+      buchungen.push(JSON.parse(r.request().postData() || '{}'));
+      return r.fulfill({ status: antwortBuchen.status, contentType: 'application/json', body: JSON.stringify(antwortBuchen.body) });
+    }
+    r.continue();
+  });
+  const page = await ctx.newPage();
+  const fehler = [];
+  page.on('pageerror', e => fehler.push(e.message));
+  await page.goto(BASIS + '/termin/?utm_source=pruefung&utm_campaign=kalender', { waitUntil: 'networkidle' });
+  await page.waitForSelector('#buchung[data-bereit]', { timeout: 8000 }).catch(() => {});
+  p('3h1 Eigener Kalender: sichtbar, Calendly-Kasten aus', await page.evaluate(() => getComputedStyle(document.getElementById('buchung')).display !== 'none' && getComputedStyle(document.getElementById('calendly-embed')).display === 'none' && document.getElementById('buchung').hasAttribute('data-bereit')), true);
+  p('3h2 Eigener Kalender: nichts von Calendly, auch mit Zustimmung', anfragen.some(u => /calendly/.test(u)), false);
+  p('3h3 Eigener Kalender: Woche ab Montag, erster Tag in der richtigen Spalte', await page.evaluate(() => {
+    const kopf = [...document.querySelectorAll('.buchung__wochentage span')].map(s => s.textContent).join(' ');
+    const ersterFrei = document.querySelector('.buchung__tag.ist-frei').getAttribute('data-tag');
+    const [j, m] = ersterFrei.split('-').map(Number);
+    const leer = document.querySelectorAll('.buchung__tag.ist-leer').length;
+    return kopf === 'Mo. Di. Mi. Do. Fr. Sa. So.' && leer === (new Date(Date.UTC(j, m - 1, 1)).getUTCDay() + 6) % 7;
+  }), true);
+  p('3h4 Eigener Kalender: nur freie Tage sind Knoepfe, mit Namen', await page.evaluate(() => {
+    const frei = [...document.querySelectorAll('.buchung__tage button')];
+    return frei.length > 0 && frei.every(b => b.classList.contains('ist-frei') && /, freie Termine$/.test(b.getAttribute('aria-label')))
+      && [...document.querySelectorAll('.buchung__tage span.buchung__tag')].every(s => s.getAttribute('aria-hidden') === 'true');
+  }), true);
+  const tag = await page.locator('.buchung__tag.ist-frei').first().getAttribute('data-tag');
+  await page.locator('.buchung__tag.ist-frei').first().click();
+  await page.waitForSelector('.buchung__zeit');
+  p('3h5 Eigener Kalender: Uhrzeiten des Tages in Wiener Zeit, Fokus auf dem Titel', await page.evaluate(() => [...document.querySelectorAll('.buchung__zeit')].map(b => b.textContent).join(',') + '|' + (document.activeElement && document.activeElement.className)),
+    (() => { const [j, m, t] = tag.split('-').map(Number), f = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Vienna', hour: '2-digit', minute: '2-digit' });
+      return f.format(new Date(Date.UTC(j, m - 1, t, 8, 0))) + ',' + f.format(new Date(Date.UTC(j, m - 1, t, 13, 30))); })() + '|buchung__titel');
+  const start = await page.locator('.buchung__zeit').nth(1).getAttribute('data-zeit');
+  await page.locator('.buchung__zeit').nth(1).click();
+  await page.waitForSelector('.buchung__form');
+  await page.click('.buchung__senden');
+  await page.waitForTimeout(200);
+  p('3h6 Eigener Kalender: leere Felder -> drei Hinweise, nichts gesendet, Fokus im ersten Feld', await page.evaluate(() => document.querySelectorAll('.buchung__form [aria-invalid="true"]').length + '|' + document.activeElement.id) + '|' + buchungen.length, '3|b-name|0');
+  await page.fill('#b-name', 'Max Muster');
+  await page.fill('#b-email', 'max@example.com');
+  await page.fill('#b-tel', '0664 / 123 45-67');
+  await page.click('[data-zurueck]');
+  await page.waitForSelector('.buchung__zeit');
+  await page.locator('.buchung__zeit').nth(1).click();
+  p('3h7 Eigener Kalender: Angaben bleiben nach "Zurück" erhalten', await page.inputValue('#b-tel'), '0664 / 123 45-67');
+  await page.evaluate(() => { window.__fbq = []; window.fbq = function () { window.__fbq.push([...arguments]); }; });
+  // erst: Zeit inzwischen vergeben
+  antwortBuchen = { status: 409, body: { fehler: 'vergeben' } };
+  await page.click('.buchung__senden');
+  await page.waitForFunction(() => document.querySelector('.buchung__meldung') && document.querySelector('.buchung__meldung').textContent.length > 0);
+  p('3h8 Eigener Kalender: vergeben -> Hinweis, Knopf wieder frei, kein Lead', await page.evaluate(() => /gerade vergeben/.test(document.querySelector('.buchung__meldung').textContent) && !document.querySelector('.buchung__senden').disabled && window.__fbq.length === 0), true);
+  antwortBuchen = { status: 200, body: { ok: true } };
+  await page.click('.buchung__senden');
+  for (let i = 0; i < 25 && !/\/danke\/$/.test(page.url()); i++) await page.waitForTimeout(200);
+  const b = buchungen[buchungen.length - 1] || {};
+  p('3h9 Eigener Kalender: gesendet mit Zeit, Nummer +43, Zeitzone, UTM', JSON.stringify([b.start === start, b.name, b.email, b.telefon, b.zeitzone, b.firma, b.tracking]), JSON.stringify([true, 'Max Muster', 'max@example.com', '+436641234567', 'Europe/Vienna', '', { utm_source: 'pruefung', utm_campaign: 'kalender' }]));
+  p('3h10 Eigener Kalender: danach weiter auf /danke/', new URL(page.url()).pathname, '/danke/');
+  p('3h11 Eigener Kalender: keine JS-Fehler, Monat abgefragt', fehler.length === 0 && monate.length > 0 ? 'ok' : JSON.stringify({ fehler, monate }), 'ok');
+  await ctx.close();
+}
+// Lead getrennt pruefen: auf /danke/ ist window.__fbq weg, darum hier ohne Weiterleitung
+{
+  const ctx = await browser.newContext({ timezoneId: 'Europe/Vienna' });
+  await ctx.addInitScript(() => { try { localStorage.setItem('consent_v1', 'all'); } catch (e) {} });
+  await ctx.route('**/*', r => {
+    const u = r.request().url();
+    if (!u.startsWith(BASIS)) return r.fulfill({ status: 200, body: '' });
+    const pfad = new URL(u).pathname;
+    if (pfad === '/api/termine') {
+      const m = new URL(u).searchParams.get('monat'), [j, mo] = m.split('-').map(Number), zeiten = [];
+      for (let t = 1; t <= 28; t++) if (Date.UTC(j, mo - 1, t, 9) > Date.now() + 3600e3) zeiten.push(new Date(Date.UTC(j, mo - 1, t, 9)).toISOString());
+      return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ zeiten }) });
+    }
+    if (pfad === '/api/buchen') return r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' });
+    if (pfad === '/danke/') return r.fulfill({ status: 200, contentType: 'text/html', body: '<p>danke</p>' });
+    r.continue();
+  });
+  const page = await ctx.newPage();
+  await page.goto(BASIS + '/termin/', { waitUntil: 'networkidle' });
+  await page.waitForSelector('#buchung[data-bereit]', { timeout: 8000 }).catch(() => {});
+  await page.evaluate(() => { const a = []; sessionStorage.setItem('fbq', '[]'); window.fbq = function () { a.push([arguments[0], arguments[1], arguments[3] && arguments[3].eventID ? 'id' : 'keine-id']); sessionStorage.setItem('fbq', JSON.stringify(a)); }; });
+  await page.locator('.buchung__tag.ist-frei').first().click();
+  await page.locator('.buchung__zeit').first().click();
+  await page.fill('#b-name', 'Max Muster'); await page.fill('#b-email', 'max@example.com'); await page.fill('#b-tel', '+49 151 2345678');
+  await page.click('.buchung__senden');
+  for (let i = 0; i < 25 && !/\/danke\/$/.test(page.url()); i++) await page.waitForTimeout(200);
+  p('3h12 Eigener Kalender: Buchung -> genau einmal NOW_LEAD + Lead, gleiche ID', await page.evaluate(() => sessionStorage.getItem('fbq')), JSON.stringify([['trackCustom', 'NOW_LEAD', 'id'], ['track', 'Lead', 'id']]));
+  await ctx.close();
+}
+// Vorschau-Modus: Beispielzeiten, keine Anfrage an die Schnittstelle
+{
+  const ctx = await browser.newContext();
+  const api = [];
+  await ctx.route('**/*', r => { const u = r.request().url(); if (!u.startsWith(BASIS)) return r.fulfill({ status: 200, body: '' }); if (/\/api\//.test(u)) api.push(u); r.continue(); });
+  const page = await ctx.newPage();
+  await page.goto(BASIS + '/termin/?demo', { waitUntil: 'networkidle' });
+  await page.waitForSelector('#buchung[data-bereit]', { timeout: 8000 }).catch(() => {});
+  p('3h13 Vorschau ?demo: Schild, freie Tage, keine Schnittstelle', await page.evaluate(() => !!document.querySelector('.buchung__schild') && document.querySelectorAll('.buchung__tag.ist-frei').length > 0) && api.length === 0, true);
+  await ctx.close();
+}
+
 // --- 3. Termin nach dem NOW-Erstgespraech-Kit (Lektion 3/4): Calendly erst
 //        nach Zustimmung, iframe ohne widget.js, Buchung -> NOW_LEAD + Lead -> /danke/
 {
   const ctx = await browser.newContext();
   const anfragen = [];
-  await ctx.route('**/*', r => { const u = r.request().url(); if (!u.startsWith(BASIS)) { anfragen.push(u); return r.fulfill({ status: 200, body: '' }); } r.continue(); });
+  // Schnittstelle ohne Schluessel (503): Rueckfall auf die Calendly-Einbettung
+  await ctx.route('**/*', r => { const u = r.request().url(); if (!u.startsWith(BASIS)) { anfragen.push(u); return r.fulfill({ status: 200, body: '' }); } if (/\/api\/termine/.test(u)) return r.fulfill({ status: 503, contentType: 'application/json', body: '{"fehler":"kein-token"}' }); r.continue(); });
   const page = await ctx.newPage();
   await page.goto(BASIS + '/termin/', { waitUntil: 'networkidle' });
+  await page.waitForFunction(() => document.getElementById('termin-buchen').classList.contains('ist-rueckfall'), null, { timeout: 5000 }).catch(() => {});
+  p('3a0 Termin: ohne Schnittstelle sofort zurueck auf die Einbettung', await page.evaluate(() => getComputedStyle(document.getElementById('buchung')).display === 'none' && getComputedStyle(document.getElementById('calendly-embed')).display !== 'none'), true);
   p('3a Termin: kein Calendly vor dem Klick', anfragen.some(u => /calendly/.test(u)), false);
   p('3a2 Termin: Platzhalter mit Direkt-Link', await page.evaluate(() => { const a = document.querySelector('#calendly-embed .media-consent__link'); return !!a && /^https:\/\/calendly\.com\//.test(a.href) && !/embed_/.test(a.href) && a.target === '_blank'; }), true);
   // Seit 09.12.2026 heisst der Termintyp "Kostenloses Erstgespraech"; der alte Link liefert 404

@@ -12,6 +12,14 @@
   command = "python3 werkzeuge/variante.py hell"
   publish = "_ausgabe/hell"
 
+# Eigener Kalender auf /termin/ (Dezember 2026): /api/termine und
+# /api/buchen sprechen mit Calendly. Den Schluessel (CALENDLY_TOKEN) traegt
+# Lukas im Netlify-Projekt als Umgebungsvariable ein; ohne ihn zeigt
+# /termin/ wie bisher die Calendly-Einbettung. variante.py kopiert den
+# Ordner mit, damit auch eine Vorschau aus _ausgabe/hell die Funktionen hat.
+[functions]
+  directory = "netlify/functions"
+
 # http://www direkt auf https ohne www, in einem Sprung statt zwei
 # (Pruefung 09.12.2026). Greift nur auf der echten Domain.
 [[redirects]]
@@ -55,6 +63,12 @@
 
 [[redirects]]
   from = "/werkzeuge/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/netlify/*"
   to = "/404.html"
   status = 404
   force = true

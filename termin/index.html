@@ -71,6 +71,22 @@
              eigenen Kasten, Hoehe meldet Calendly. Nach der Buchung:
              NOW_LEAD + Lead, dann /danke/. Die Seite nennt Dauer und
              "kostenlos" selbst, darum blendet Calendly seine Angaben aus. -->
+        <!-- EIGENER KALENDER (buchung.js, Lukas 10.12.2026): freie Zeiten und
+             Buchung ueber /api/termine und /api/buchen (Netlify-Funktionen,
+             sprechen mit Calendly). Laedt nichts von calendly.com, darum
+             ohne Zustimmungs-Klick. Antwortet die Schnittstelle nicht (kein
+             Schluessel, Calendly gestoert), zeigt termin-buchen.ist-rueckfall
+             die Einbettung darunter wie bisher. Ohne JS ebenso. -->
+        <div class="termin-buchen" id="termin-buchen">
+        <div class="buchung" id="buchung" aria-busy="true">
+          <span class="buchung__logo"><img src="/now-logo.webp" width="240" height="240" alt="" /></span>
+          <div class="buchung__buehne">
+            <div class="buchung__ansicht buchung__ansicht--skizze" aria-hidden="true">
+              <b class="buchung__skizze-titel"></b><b class="buchung__skizze-monat"></b>
+              <div class="buchung__tage buchung__tage--laedt"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            </div>
+          </div>
+        </div>
         <div class="kalender" id="calendly-embed" data-calendly="https://calendly.com/jetzt/erstgespreach">
           <div class="media-consent media-consent--calendly">
             <p class="media-consent__text">Hier erscheint unser Kalender mit allen freien Terminen.</p>
@@ -78,6 +94,7 @@
             <p class="media-consent__hint">Mit Klick werden Cookies akzeptiert.</p>
             <a href="https://calendly.com/jetzt/erstgespreach" target="_blank" rel="noopener" class="media-consent__link">Oder direkt bei Calendly buchen →</a>
           </div>
+        </div>
         </div>
         <p class="kalender__alternativ">Lieber per E-Mail? Schreib uns an <a href="mailto:office@now-academy.at?subject=Erstgespr%C3%A4ch">office@now-academy.at</a>.</p>
       </div>
@@ -121,6 +138,7 @@
 
   <script src="/seite.js"></script>
   <script src="/termin.js"></script>
+  <script src="/buchung.js"></script>
   <script src="/kern.js"></script>
   <script src="/mandala.js"></script>
 </body>

@@ -462,7 +462,7 @@ body.hell {
 /* Ein Fokusrahmen fuer die ganze Seite: Gold-Tief auf Hell (5,6:1),
    Gold-Hell auf den dunklen Buehnen, im Video und in der Cookie-Leiste */
 .hell :focus-visible { outline: 2px solid var(--gold-tief); outline-offset: 3px; }
-.hell .buehne-dunkel :focus-visible, .hell .hh__karte :focus-visible, .hell .cookie-bar :focus-visible { outline-color: #E2C97A; }
+.hell .buehne-dunkel :focus-visible, .hell .hh__karte :focus-visible, .hell .cookie-bar :focus-visible, .hell .buchung :focus-visible { outline-color: #E2C97A; }
 /* Vorschaubilder liegen in Karten mit overflow: hidden: Rahmen nach innen */
 .hell .testi-video__poster:focus-visible, .hell .hero-video__poster:focus-visible { outline: 2px solid #E2C97A; outline-offset: -5px; }
 /* Touch-Ziele mindestens 44 px (Footer-Links, Logo, Spiegel-Schalter) */

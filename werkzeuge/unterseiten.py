@@ -31,7 +31,7 @@ SEITEN = {
 
 for name, (titel, beschreibung, termin) in SEITEN.items():
     inhalt = open(f'werkzeuge/inhalte/{name}.html', encoding='utf-8').read().rstrip()
-    extra = '  <script src="/termin.js"></script>\n' if termin else ''
+    extra = '  <script src="/termin.js"></script>\n  <script src="/buchung.js"></script>\n' if termin else ''
     mandala = '  <script src="/mandala.js"></script>\n' if name in ('termin', 'danke') else ''
     # Danke-Seite nie in Google (Kit: nur nach einer Buchung erreichbar),
     # alle anderen mit kanonischer Adresse auf der echten Domain
