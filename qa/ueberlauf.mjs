@@ -63,7 +63,7 @@ for (const breite of BREITEN) {
 
       // Inhalt eines waagrecht scrollbaren Streifens (Karussell) darf
       // ausserhalb liegen: er ist erreichbar, die Seite selbst scrollt nicht.
-      const imStreifen = el.parentElement && el.parentElement.closest('.karussell__spur, .laufband__reihe, .buchung__leiste');
+      const imStreifen = el.parentElement && el.parentElement.closest('.karussell__spur, .laufband__reihe');
       if (!imStreifen && (r.right > bw + 1 || r.left < -1))
         raus.breiter.push({ name, links: Math.round(r.left), rechts: Math.round(r.right) });
 

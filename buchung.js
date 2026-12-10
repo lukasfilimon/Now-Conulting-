@@ -23,12 +23,6 @@
   var buehne = karte.querySelector('.buchung__buehne');
 
   var DEMO = /[?&]demo(=|&|$)/.test(location.search);
-  // ENTWUERFE (Lukas 10.12.2026, nur Vorschau): ?design=1 Terminbuch (hell,
-  // Tag und Uhrzeit nebeneinander), 2 Ticket (dunkel, Abschnitt links fuellt
-  // sich), 3 Tagesleiste (nur buchbare Tage, Uhrzeiten gleich darunter).
-  // Ohne Parameter bleibt alles wie live.
-  var DESIGN = (location.search.match(/[?&]design=([123])(&|$)/) || [])[1] || '';
-  if (DESIGN) karte.classList.add('buchung--d' + DESIGN);
   var SPRACHE = 'de-DE';
   var ZONE = 'Europe/Vienna';
   try { ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone || ZONE; } catch (e) {}
@@ -38,8 +32,6 @@
   var fmtUhr = new Intl.DateTimeFormat(SPRACHE, { timeZone: ZONE, hour: '2-digit', minute: '2-digit' });
   var fmtTag = new Intl.DateTimeFormat(SPRACHE, { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' });
   var fmtMonat = new Intl.DateTimeFormat(SPRACHE, { timeZone: 'UTC', month: 'long', year: 'numeric' });
-  var fmtKachel = new Intl.DateTimeFormat(SPRACHE, { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' });
-  var fmtKurz = new Intl.DateTimeFormat(SPRACHE, { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'numeric' });
   function teile(fmt, d) {
     var o = {};
     fmt.formatToParts(d).forEach(function (p) { o[p.type] = p.value; });
@@ -117,7 +109,6 @@
 
   function zeige(html, fokus) {
     buehne.innerHTML = '<div class="buchung__ansicht">' + html + '</div>';
-    if (DESIGN === '2') abschnitt();
     if (fokus) {
       var h = buehne.querySelector('.buchung__titel');
       if (h) h.focus({ preventScroll: true });
@@ -128,36 +119,24 @@
   }
 
   // ---------- Ansicht 1: Tag ----------
-  function monatsname(a) {
-    var t = fmtMonat.format(new Date(Date.UTC(+a[0], +a[1] - 1, 1, 12)));
-    if (DESIGN !== '1' && DESIGN !== '2') return esc(t);
-    var i = t.lastIndexOf(' ');
-    return '<em>' + esc(t.slice(0, i)) + '</em> <span>' + esc(t.slice(i + 1)) + '</span>';
-  }
   function ansichtTag(fokus) {
-    if (DESIGN === '3') return ansichtLeiste(fokus);
-    stand.schritt = 1;
     var m = stand.monat, a = m.split('-');
-    var kopf = (DESIGN === '1' ? '<div class="buchung__spalten"><div class="buchung__spalte">' : '')
-      + '<h2 class="buchung__titel" tabindex="-1">Wähle deinen <em>Tag</em></h2>'
+    var kopf = '<h2 class="buchung__titel" tabindex="-1">Wähle deinen <em>Tag</em></h2>'
       + '<div class="buchung__monat">'
       + '<button type="button" class="buchung__pfeil" data-monat="-1" aria-label="Vorheriger Monat"' + (m <= ERSTER_MONAT ? ' disabled' : '') + '>' + PFEIL_L + '</button>'
-      + '<span class="buchung__monatsname">' + monatsname(a) + '</span>'
+      + '<span class="buchung__monatsname">' + esc(fmtMonat.format(new Date(Date.UTC(+a[0], +a[1] - 1, 1, 12)))) + '</span>'
       + '<button type="button" class="buchung__pfeil" data-monat="1" aria-label="Nächster Monat"' + (m >= LETZTER_MONAT ? ' disabled' : '') + '>' + PFEIL_R + '</button>'
       + '</div>'
       + '<div class="buchung__wochentage" aria-hidden="true"><span>Mo.</span><span>Di.</span><span>Mi.</span><span>Do.</span><span>Fr.</span><span>Sa.</span><span>So.</span></div>';
     var skizze = '';
     for (var i = 0; i < 35; i++) skizze += '<i></i>';
-    zeige(kopf + '<div class="buchung__tage buchung__tage--laedt" aria-hidden="true">' + skizze + '</div>'
-      + (DESIGN === '1' ? '</div><div class="buchung__spalte buchung__spalte--zeiten"></div></div>' : ''), fokus);
+    zeige(kopf + '<div class="buchung__tage buchung__tage--laedt" aria-hidden="true">' + skizze + '</div>', fokus);
     karte.setAttribute('aria-busy', 'true');
 
     return holeMonat(m).then(function (tage) {
       if (stand.monat !== m) return;                      // inzwischen weitergeblaettert
       karte.removeAttribute('aria-busy');
       var anzahl = new Date(Date.UTC(+a[0], +a[1], 0)).getUTCDate();
-      // Terminbuch: ersten freien Tag gleich waehlen, Uhrzeiten stehen daneben
-      if (DESIGN === '1' && !(stand.tag && tage[stand.tag])) stand.tag = Object.keys(tage).sort()[0] || null;
       var erster = (new Date(Date.UTC(+a[0], +a[1] - 1, 1)).getUTCDay() + 6) % 7;   // Montag = 0
       var html = '', frei = 0;
       for (var l = 0; l < erster; l++) html += '<span class="buchung__tag ist-leer" aria-hidden="true"></span>';
@@ -166,7 +145,7 @@
         var heute = k === HEUTE ? ' ist-heute' : '';
         if (tage[k] && tage[k].length) {
           frei++;
-          html += '<button type="button" class="buchung__tag ist-frei' + heute + (k === stand.tag ? ' ist-gewaehlt' : '') + '" data-tag="' + k + '"' + (DESIGN === '1' ? ' aria-pressed="' + (k === stand.tag) + '"' : '') + ' aria-label="' + esc(tagText(k)) + ', freie Termine">' + t + '</button>';
+          html += '<button type="button" class="buchung__tag ist-frei' + heute + (k === stand.tag ? ' ist-gewaehlt' : '') + '" data-tag="' + k + '" aria-label="' + esc(tagText(k)) + ', freie Termine">' + t + '</button>';
         } else {
           html += '<span class="buchung__tag' + heute + '" aria-hidden="true">' + t + '</span>';
         }
@@ -176,110 +155,13 @@
         + (frei ? '' : '<p class="buchung__leer">In diesem Monat ist kein Termin mehr frei.</p>');
       status.textContent = fmtMonat.format(new Date(Date.UTC(+a[0], +a[1] - 1, 1, 12))) + ': ' + (frei ? frei + ' Tage mit freien Terminen' : 'kein Termin frei');
       karte.setAttribute('data-bereit', '');
-      if (DESIGN === '1') spalteZeiten(tage);
       if (m < LETZTER_MONAT) holeMonat(monatPlus(m, 1)).then(null, function () {});   // naechsten Monat schon holen
       return frei;
     });
   }
 
-  function zeitenHtml(zeiten) {
-    return '<div class="buchung__zeiten">' + zeiten.map(function (iso) {
-      return '<button type="button" class="buchung__zeit" data-zeit="' + iso + '">' + esc(uhr(iso)) + '</button>';
-    }).join('') + '</div>';
-  }
-  function zeitenBlock(tage) {
-    var z = (stand.tag && tage[stand.tag]) || [];
-    return z.length ? '<h3 class="buchung__titel buchung__titel--zeit">Wähle deine <em>Uhrzeit</em></h3>'
-      + '<p class="buchung__datum">' + esc(tagText(stand.tag)) + '</p>' + zeitenHtml(z) : '';
-  }
-  // Entwurf 1: Uhrzeiten-Spalte neben dem Monat
-  function spalteZeiten(tage) {
-    var s = buehne.querySelector('.buchung__spalte--zeiten');
-    if (s) s.innerHTML = zeitenBlock(tage);
-  }
-  // Entwurf 1 und 3: Tag waehlen, ohne die Ansicht zu wechseln
-  function tagWaehlen(knopf) {
-    stand.tag = knopf.getAttribute('data-tag');
-    buehne.querySelectorAll('[data-tag]').forEach(function (x) {
-      x.classList.toggle('ist-gewaehlt', x === knopf);
-      x.setAttribute('aria-pressed', String(x === knopf));
-    });
-    holeMonat(stand.tag.slice(0, 7)).then(function (tage) {
-      var ziel = buehne.querySelector(DESIGN === '1' ? '.buchung__spalte--zeiten' : '.buchung__papier');
-      if (!ziel) return;
-      ziel.innerHTML = zeitenBlock(tage);
-      status.textContent = tagText(stand.tag) + ': ' + (tage[stand.tag] || []).length + ' freie Uhrzeiten';
-      var r = ziel.getBoundingClientRect();
-      if (r.top > innerHeight - 120) ziel.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-    });
-  }
-
-  // ---------- Entwurf 3: Leiste der buchbaren Tage ----------
-  function kachel(k) {
-    var t = teile(fmtKachel, mittag(k));
-    return '<button type="button" class="buchung__kachel' + (k === stand.tag ? ' ist-gewaehlt' : '') + '" data-tag="' + k + '" aria-pressed="' + (k === stand.tag) + '" aria-label="' + esc(tagText(k)) + '">'
-      + '<span class="buchung__kachel-wt">' + esc(t.weekday) + '</span><span class="buchung__kachel-zahl">' + esc(t.day) + '</span><span class="buchung__kachel-mon">' + esc(t.month) + '</span></button>';
-  }
-  function ansichtLeiste(fokus) {
-    stand.schritt = 1;
-    zeige('<div class="buchung__band"><div class="buchung__band-kopf"><span class="buchung__band-logo"><img src="/now-logo.webp" width="240" height="240" alt="" /></span>'
-      + '<h2 class="buchung__titel" tabindex="-1">Wähle deinen <em>Tag</em></h2></div>'
-      + '<div class="buchung__leiste buchung__leiste--laedt" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>'
-      + '<div class="buchung__papier"></div>', fokus);
-    karte.setAttribute('aria-busy', 'true');
-    var liste = [];
-    function monat(m, erster) {
-      return holeMonat(m).then(function (tage) {
-        Object.keys(tage).sort().forEach(function (k) { if (liste.indexOf(k) === -1) liste.push(k); });
-        if (erster || liste.length) zeichnen();
-        if (liste.length < 8 && m < monatPlus(ERSTER_MONAT, 2)) return monat(monatPlus(m, 1), false);
-        return liste.length;
-      }, function (f) { if (erster) throw f; zeichnen(); return liste.length; });
-    }
-    function zeichnen() {
-      var band = buehne.querySelector('.buchung__band');
-      if (!band) return;
-      karte.removeAttribute('aria-busy');
-      karte.setAttribute('data-bereit', '');
-      if (!stand.tag || liste.indexOf(stand.tag) === -1) stand.tag = liste[0] || null;
-      var alt = band.querySelector('.buchung__leiste, .buchung__leer');
-      alt.outerHTML = liste.length
-        ? '<div class="buchung__leiste" role="group" aria-label="Tage mit freien Terminen">' + liste.map(kachel).join('') + '</div>'
-        : '<p class="buchung__leer">In den nächsten Wochen ist kein Termin frei.</p>';
-      if (stand.tag) holeMonat(stand.tag.slice(0, 7)).then(function (tage) {
-        var p = buehne.querySelector('.buchung__papier');
-        if (p && !p.querySelector('.buchung__zeit[data-zeit^="' + stand.tag + '"]')) p.innerHTML = zeitenBlock(tage);
-      });
-    }
-    return monat(ERSTER_MONAT, true);
-  }
-
-  // ---------- Entwurf 2: Ticket-Abschnitt links ----------
-  var abschnittEl = null;
-  function abschnitt() {
-    if (!abschnittEl) {
-      abschnittEl = document.createElement('aside');
-      abschnittEl.className = 'buchung__abschnitt';
-      karte.insertBefore(abschnittEl, buehne);
-      abschnittEl.appendChild(karte.querySelector('.buchung__logo'));
-      abschnittEl.insertAdjacentHTML('beforeend', '<p class="buchung__abschnitt-titel"><em>Erstgespräch</em></p><p class="buchung__abschnitt-info">30 Minuten · Kostenlos</p><ol class="buchung__schritte"></ol>');
-    }
-    var s = stand.schritt || 1;
-    var zeilen = [
-      ['Tag', s > 1 && stand.tag ? '<span class="lang">' + esc(tagText(stand.tag)) + '</span><span class="kurz">' + esc(fmtKurz.format(mittag(stand.tag))) + '</span>' : ''],
-      ['Uhrzeit', s > 2 && stand.zeit ? esc(uhr(stand.zeit)) + ' Uhr' : ''],
-      ['Angaben', '']
-    ];
-    abschnittEl.querySelector('.buchung__schritte').innerHTML = zeilen.map(function (z, i) {
-      var n = i + 1;
-      return '<li class="buchung__schritt' + (n === s ? ' ist-jetzt' : n < s ? ' ist-fertig' : '') + '"' + (n === s ? ' aria-current="step"' : '') + '>'
-        + '<span class="buchung__schritt-name">' + z[0] + '</span><span class="buchung__schritt-wert">' + z[1] + '</span></li>';
-    }).join('');
-  }
-
   // ---------- Ansicht 2: Uhrzeit ----------
   function ansichtZeit() {
-    stand.schritt = 2;
     holeMonat(stand.tag.slice(0, 7)).then(function (tage) {
       var zeiten = tage[stand.tag] || [];
       if (!zeiten.length) { stand.tag = null; ansichtTag(true); return; }
@@ -300,7 +182,6 @@
   var gemerkt = { name: '', email: '', vorwahl: '+43', telefon: '' };
 
   function ansichtDaten() {
-    stand.schritt = 3;
     var w = gemerkt.vorwahl;
     zeige(ZURUECK
       + '<h2 class="buchung__titel" tabindex="-1">Deine <em>Angaben</em></h2>'
@@ -446,7 +327,6 @@
       var neu = buehne.querySelector('[data-monat="' + b.getAttribute('data-monat') + '"]');
       if (neu && !neu.disabled) neu.focus();
     } else if (b.hasAttribute('data-tag')) {
-      if (DESIGN === '1' || DESIGN === '3') { tagWaehlen(b); return; }
       stand.tag = b.getAttribute('data-tag');
       ansichtZeit();
     } else if (b.hasAttribute('data-zeit')) {
@@ -456,8 +336,7 @@
       if (buehne.querySelector('.buchung__form')) {
         var f = buehne.querySelector('.buchung__form').elements;
         gemerkt = { name: f.name.value, email: f.email.value, vorwahl: f.vorwahl.value, telefon: f.telefon.value };
-        if (DESIGN === '1' || DESIGN === '3') { stand.monat = stand.tag.slice(0, 7); ansichtTag(true).then(null, fehlerMonat); }
-        else ansichtZeit();
+        ansichtZeit();
       } else {
         ansichtTag(true).then(null, fehlerMonat);
       }
@@ -484,7 +363,7 @@
   });
 
   function fehlerMonat() {
-    var raster = buehne.querySelector('.buchung__tage, .buchung__leiste');
+    var raster = buehne.querySelector('.buchung__tage');
     karte.removeAttribute('aria-busy');
     // Direkt-Link aus der Einbettung darunter: eine Stelle fuer die Calendly-Adresse
     var box = document.getElementById('calendly-embed');
@@ -507,7 +386,7 @@
 
   ansichtTag(false).then(function (frei) {
     // Im laufenden Monat nichts mehr frei: gleich den naechsten zeigen
-    if (frei === 0 && stand.monat === ERSTER_MONAT && DESIGN !== '3') {
+    if (frei === 0 && stand.monat === ERSTER_MONAT) {
       holeMonat(monatPlus(ERSTER_MONAT, 1)).then(function (tage) {
         if (Object.keys(tage).length && stand.monat === ERSTER_MONAT && !stand.tag) {
           stand.monat = monatPlus(ERSTER_MONAT, 1);
