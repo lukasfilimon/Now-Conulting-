@@ -1139,6 +1139,8 @@ html { scroll-behavior: smooth; }
   .buchung__monat { margin: 16px 0 12px; }
   .buchung__tage { min-height: calc(6 * min(46px, (100vw - 80px) / 7 - 4px) + 30px); }
 }
+/* Sehr schmale Handys (320 px): Zurueck rueckt naeher an den Rand, sonst stoesst er ans Logo */
+@media (max-width: 360px) { .buchung__zurueck { left: -8px; padding: 0 12px 0 6px; } }
 @media (prefers-reduced-motion: reduce) {
   .buchung__ansicht > :not(.buchung__zurueck), .buchung__tage--laedt i { animation: none; }
 }
