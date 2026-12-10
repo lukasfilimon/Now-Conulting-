@@ -1,5 +1,5 @@
 /* Hero-Mandala: dasselbe wie im Abschluss (mandala.js), auf Elfenbein aber
-   dunkler. Einmal nach dem Zeichnen einfaerben statt per CSS-Filter, der die
+   in kraeftigerem Gold. Einmal nach dem Zeichnen einfaerben statt per CSS-Filter, der die
    drehende Flaeche in jedem Bild neu rechnen muesste. mandala.js zeichnet bei
    groesseren Groessenaenderungen neu (setzt width): dann erneut einfaerben. */
 (function () {
@@ -11,7 +11,7 @@
     c.save();
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.globalCompositeOperation = 'source-in';
-    c.fillStyle = '#7D6322';
+    c.fillStyle = '#B08D2F';
     c.fillRect(0, 0, leinwand.width, leinwand.height);
     c.restore();
   }

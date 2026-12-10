@@ -7,6 +7,12 @@
    Canvas in voller Aufloesung; die langsame Drehung macht CSS
    (.lp-mandala in kern.css). Das kostet auch am Handy kaum Rechenzeit.
    Bei "Bewegung reduzieren" steht es still (ebenfalls in kern.css).
+
+   Farbe: die CSS-Variable --mandala-farbe der Sektion, sonst das Gold der
+   dunklen Fassung. hell.css setzt auf hellen Sektionen ein dunkleres Gold
+   und auf Buehnen wieder das helle; dunkle Seiten aendern nichts.
+   Kein CSS-Filter zum Umfaerben: auf einer drehenden Flaeche muesste der
+   Browser ihn in jedem Bild neu rechnen.
    ============================================================ */
 (function () {
   var sektionen = document.querySelectorAll('[data-mandala]');
@@ -35,7 +41,7 @@
     for (var k = 0; k < n; k++) { var p = polar(r, (k / n) * Math.PI * 2); c.beginPath(); c.arc(p[0], p[1], g, 0, Math.PI * 2); c.fill(); }
   }
 
-  function zeichnen(leinwand, groesse) {
+  function zeichnen(leinwand, groesse, farbe) {
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
     var S = Math.round(groesse * dpr);
     leinwand.width = leinwand.height = S;
@@ -44,7 +50,7 @@
     c.clearRect(0, 0, S, S);
     c.save();
     c.translate(S / 2, S / 2);
-    c.strokeStyle = c.fillStyle = 'rgb(214, 182, 98)';
+    c.strokeStyle = c.fillStyle = farbe;
     c.lineWidth = Math.max(1, dpr * 0.9);
     c.lineCap = 'round';
     var r = function (x) { return x * (S / 2); };
@@ -71,6 +77,21 @@
     kreis(c, r(0.8)); punkte(c, r(0.82), 160, dpr * 0.9); kreis(c, r(0.84));
     blaetter(c, r(0.84), r(0.98), 64, 0, 0.46);
     c.restore();
+
+    // Weich zum Rand auslaufen: einmal ins Bild gerechnet statt als CSS-Maske
+    // auf der drehenden Flaeche. Die Maske musste der Browser in jedem Bild
+    // neu anwenden (qa/fluessig.mjs: 26 statt 17 ms je Bild in der Sektion).
+    // Der Verlauf ist rund, die Drehung aendert also nichts an ihm. Werte wie
+    // die fruehere Maske radial-gradient(circle, #000 30%, transparent 70%):
+    // deckend bis 0,212 S, durchsichtig ab 0,495 S.
+    var aus = c.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S * 0.495);
+    aus.addColorStop(0, 'rgba(0,0,0,1)');
+    aus.addColorStop(0.4286, 'rgba(0,0,0,1)');
+    aus.addColorStop(1, 'rgba(0,0,0,0)');
+    c.globalCompositeOperation = 'destination-in';
+    c.fillStyle = aus;
+    c.fillRect(0, 0, S, S);
+    c.globalCompositeOperation = 'source-over';
   }
 
   var alle = [];
@@ -81,14 +102,15 @@
     var leinwand = document.createElement('canvas');
     huelle.appendChild(leinwand);
     sek.insertBefore(huelle, sek.firstChild);
-    alle.push({ sek: sek, leinwand: leinwand, groesse: 0 });
+    var farbe = getComputedStyle(sek).getPropertyValue('--mandala-farbe').trim();
+    alle.push({ sek: sek, leinwand: leinwand, groesse: 0, farbe: farbe || 'rgb(214, 182, 98)' });
   });
 
   function anpassen() {
     alle.forEach(function (m) {
       // So gross, dass es ueber die Sektion hinausragt, aber gedeckelt
       var g = Math.round(Math.min(1500, Math.max(m.sek.offsetWidth * 1.15, m.sek.offsetHeight * 1.1)));
-      if (Math.abs(g - m.groesse) > g * 0.15) { m.groesse = g; zeichnen(m.leinwand, g); }
+      if (Math.abs(g - m.groesse) > g * 0.15) { m.groesse = g; zeichnen(m.leinwand, g, m.farbe); }
     });
   }
   anpassen();
