@@ -228,18 +228,22 @@
       if (treffer) {
         var rest = roh.replace(/^(\+|00)/, ''), ziffern = 0, i = 0;
         while (i < rest.length && ziffern < treffer.length - 1) { if (/\d/.test(rest.charAt(i))) ziffern++; i++; }
-        rest = rest.slice(i).replace(/^[\s\-/.]*(\(0\)|0+)?[\s\-/.]*/, '');
-        // Handynummer ohne Leerzeichen lesbar machen: 664 1234567, 151 2345678, 79 123 45 67
-        if (/^\d+$/.test(rest)) {
-          if (treffer === '+43') rest = rest.replace(/^(6\d\d)(\d{4,})$/, '$1 $2');
-          else if (treffer === '+49') rest = rest.replace(/^(1[5-7]\d)(\d{4,})$/, '$1 $2');
-          else rest = rest.replace(/^(7[5-9])(\d{3})(\d{2})(\d{2})$/, '$1 $2 $3 $4');
-        }
-        feld.value = rest;
+        feld.value = lesbar(treffer, rest.slice(i).replace(/^[\s\-/.]*(\(0\)|0+)?[\s\-/.]*/, ''));
       }
       wahl.value = treffer;
+    } else if (/^\d+$/.test(roh)) {
+      // Chrome setzt bei getrennter Vorwahl nur die Nummer ein (6641234567)
+      feld.value = lesbar(wahl.value, roh);
     }
     zeigeVorwahl(form);
+  }
+  // Handynummer ohne Leerzeichen lesbar machen: 664 1234567, 151 2345678, 79 123 45 67
+  function lesbar(vorwahl, n) {
+    if (!/^\d+$/.test(n)) return n;
+    if (vorwahl === '+43') return n.replace(/^(0?6\d\d)(\d{4,})$/, '$1 $2');
+    if (vorwahl === '+49') return n.replace(/^(0?1[5-7]\d)(\d{4,})$/, '$1 $2');
+    if (vorwahl === '+41') return n.replace(/^(0?7[5-9])(\d{3})(\d{2})(\d{2})$/, '$1 $2 $3 $4');
+    return n;
   }
   function zeigeVorwahl(form) {
     var z = form.querySelector('.buchung__vorwahl-zeige');
@@ -347,6 +351,7 @@
   buehne.addEventListener('input', function (ev) {
     var t = ev.target;
     if (t.name === 'telefon' && (!ev.inputType || /^insert(ReplacementText|FromPaste|FromDrop)$/.test(ev.inputType))) aufteilen(t.form);
+    else if (t.name === 'vorwahl') zeigeVorwahl(t.form);
   });
   buehne.addEventListener('change', function (ev) {
     var t = ev.target;

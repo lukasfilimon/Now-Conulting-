@@ -1112,15 +1112,26 @@ html { scroll-behavior: smooth; }
 .buchung__wahl { display: inline-block; margin: 10px 0 22px; padding: 8px 16px; border-radius: 999px; background: rgba(201, 168, 76, 0.14); font-size: 0.95rem; font-weight: 520; color: var(--b-gold); }
 .buchung__form { display: grid; gap: 14px; text-align: left; }
 .buchung__feld label { display: block; margin-bottom: 6px; font-size: 0.86rem; font-weight: 560; color: var(--b-text); }
-.buchung__feld input, .buchung__tel select { width: 100%; height: 52px; padding: 0 16px; border: 1px solid rgba(239, 230, 214, 0.2); border-radius: 14px; background: rgba(255, 255, 255, 0.05); font: 400 16px var(--font-body); color: var(--b-hell); transition: border-color 0.2s, box-shadow 0.2s; }
-.buchung__feld input:focus, .buchung__tel select:focus { outline: none; border-color: var(--b-gold); box-shadow: 0 0 0 3px rgba(226, 201, 122, 0.25); }
+.buchung__feld input { width: 100%; height: 52px; padding: 0 16px; border: 1px solid rgba(239, 230, 214, 0.2); border-radius: 14px; background: rgba(255, 255, 255, 0.05); font: 400 16px var(--font-body); color: var(--b-hell); transition: border-color 0.2s, box-shadow 0.2s; }
+.buchung__feld input:focus { outline: none; border-color: var(--b-gold); box-shadow: 0 0 0 3px rgba(226, 201, 122, 0.25); }
+/* Chrome und Safari faerben automatisch ausgefuellte Felder hellblau (mit
+   !important, Lukas 10.12.2026): ein dunkler Innenschatten deckt das ab, die
+   Schrift kommt ueber text-fill-color. Zwei Regeln, weil ein unbekannter
+   Selektor sonst die ganze Regel kippt. */
+.buchung__feld input:-webkit-autofill { -webkit-text-fill-color: var(--b-hell); caret-color: var(--b-hell); box-shadow: 0 0 0 1000px #211E1A inset; transition: background-color 600000s 0s, border-color 0.2s; }
+.buchung__feld input:-webkit-autofill:focus { box-shadow: 0 0 0 1000px #211E1A inset, 0 0 0 3px rgba(226, 201, 122, 0.25); }
+.buchung__feld input:autofill { -webkit-text-fill-color: var(--b-hell); caret-color: var(--b-hell); box-shadow: 0 0 0 1000px #211E1A inset; }
+.buchung__feld input:autofill:focus { box-shadow: 0 0 0 1000px #211E1A inset, 0 0 0 3px rgba(226, 201, 122, 0.25); }
 .buchung__feld input[aria-invalid="true"] { border-color: #E08A6E; }
-.buchung__tel { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 8px; }
-/* Vorwahl: zu sehen ist nur "+43" (Span darueber), die Liste nennt die Laender */
-.buchung__vorwahl { position: relative; }
-.buchung__vorwahl select { color: transparent; }
-.buchung__vorwahl-zeige { position: absolute; top: 0; bottom: 0; left: 15px; display: flex; align-items: center; pointer-events: none; font: 400 16px var(--font-body); color: var(--b-hell); }
-.buchung__tel select { -webkit-appearance: none; appearance: none; padding: 0 30px 0 14px; cursor: pointer; background: rgba(255, 255, 255, 0.05) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23E2C97A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center / 16px; }
+.buchung__tel { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 8px; }
+/* Vorwahl: sichtbar ist nur unser Kasten mit "+43". Das echte Auswahlfeld liegt
+   unsichtbar darueber (oeffnet die Laenderliste), so kann Chrome beim
+   automatischen Ausfuellen keinen eigenen Text hineinzeichnen. */
+.buchung__vorwahl { position: relative; display: flex; align-items: center; height: 52px; padding: 0 32px 0 16px; border: 1px solid rgba(239, 230, 214, 0.2); border-radius: 14px; background: rgba(255, 255, 255, 0.05) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23E2C97A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center / 16px; font: 400 16px var(--font-body); color: var(--b-hell); transition: border-color 0.2s, box-shadow 0.2s; }
+.buchung__vorwahl:hover { border-color: rgba(226, 201, 122, 0.5); }
+.buchung__vorwahl:focus-within { border-color: var(--b-gold); box-shadow: 0 0 0 3px rgba(226, 201, 122, 0.25); }
+.buchung__vorwahl select { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; font-size: 16px; cursor: pointer; }
+.buchung__vorwahl-zeige { pointer-events: none; }
 .buchung__tel option { color: #14110D; background: #fff; }
 .buchung__hinweis { margin: 6px 0 0; font-size: 0.82rem; line-height: 1.5; color: var(--b-leise); }
 .buchung__fehler { margin: 6px 0 0; font-size: 0.84rem; line-height: 1.4; color: #F0A58C; }
