@@ -22,6 +22,14 @@ Darkos Pupille) — Lukas fragen, ob eins davon jetzt dran ist.
   `python3 werkzeuge/unterseiten.py`. Benennt Lukas den Termintyp in
   Calendly um, ändert sich meist auch die Adresse und die alte liefert 404:
   dann sofort hier nachziehen, sonst kann niemand buchen.
+- Eigener Kalender auf /termin/ (Zweig, in der Vorschau seit 10.12.2026,
+  noch nicht live): `buchung.js` zeigt die freien Zeiten selbst, die
+  Netlify-Funktionen `netlify/functions/termine.mjs` und `buchen.mjs`
+  sprechen mit Calendly. Sie brauchen `CALENDLY_TOKEN` als Umgebungsvariable
+  im jeweiligen Netlify-Projekt (traegt Lukas ein, nie in den Chat oder ins
+  Repo). Ohne Schluessel faellt /termin/ auf die Einbettung zurueck.
+  Der Termintyp steht als API-Adresse in den Funktionen (bleibt bei einer
+  Umbenennung gleich). `/termin/?demo` zeigt Beispielzeiten ohne Buchung.
 - `main` ist an das Netlify-Projekt `now-consulting` gekoppelt: **jeder Push
   auf `main` geht sofort live.** Seit 14.11.2026 steht dort die neue Seite in
   der hellen Fassung B (Netlify baut sie mit `werkzeuge/variante.py hell`,

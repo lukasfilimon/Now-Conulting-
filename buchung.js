@@ -315,7 +315,10 @@
   function fehlerMonat() {
     var raster = buehne.querySelector('.buchung__tage');
     karte.removeAttribute('aria-busy');
-    if (raster) raster.outerHTML = '<p class="buchung__leer">Die Termine konnten gerade nicht geladen werden. <a href="https://calendly.com/jetzt/erstgespreach" target="_blank" rel="noopener">Oder direkt bei Calendly buchen →</a></p>';
+    // Direkt-Link aus der Einbettung darunter: eine Stelle fuer die Calendly-Adresse
+    var box = document.getElementById('calendly-embed');
+    var direkt = (box && box.getAttribute('data-calendly')) || 'https://calendly.com/jetzt/erstgespreach';
+    if (raster) raster.outerHTML = '<p class="buchung__leer">Die Termine konnten gerade nicht geladen werden. <a href="' + esc(direkt) + '" target="_blank" rel="noopener">Oder direkt bei Calendly buchen →</a></p>';
   }
 
   // ---------- Start ----------
