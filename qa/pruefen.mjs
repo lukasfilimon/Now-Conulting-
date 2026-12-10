@@ -352,11 +352,14 @@ console.log('  OK   2 kein Ueberstand auf 9 Breiten x 5 Seiten (gesammelt)');
   await page.click('.buchung__senden');
   await page.waitForFunction(() => document.querySelector('.buchung__meldung') && document.querySelector('.buchung__meldung').textContent.length > 0);
   p('3h8 Eigener Kalender: vergeben -> Hinweis, Knopf wieder frei, kein Lead', await page.evaluate(() => /gerade vergeben/.test(document.querySelector('.buchung__meldung').textContent) && !document.querySelector('.buchung__senden').disabled && window.__fbq.length === 0), true);
+  // 10.12.2026: verstecktes Feld "Firma" wurde von Chrome ausgefuellt, Buchung still verworfen.
+  // Im Formular darf es kein Eingabefeld geben, das man nicht sieht.
+  p('3h8b Eigener Kalender: kein verstecktes Eingabefeld im Formular', await page.evaluate(() => [...document.querySelectorAll('.buchung input')].filter((i) => { const r = i.getBoundingClientRect(); return r.width < 20 || r.height < 20 || r.right < 0 || r.left > innerWidth; }).map((i) => i.name).join(',')), '');
   antwortBuchen = { status: 200, body: { ok: true } };
   await page.click('.buchung__senden');
   for (let i = 0; i < 25 && !/\/danke\/$/.test(page.url()); i++) await page.waitForTimeout(200);
   const b = buchungen[buchungen.length - 1] || {};
-  p('3h9 Eigener Kalender: gesendet mit Zeit, Nummer +43, Zeitzone, UTM', JSON.stringify([b.start === start, b.name, b.email, b.telefon, b.zeitzone, b.firma, b.tracking]), JSON.stringify([true, 'Max Muster', 'max@example.com', '+436641234567', 'Europe/Vienna', '', { utm_source: 'pruefung', utm_campaign: 'kalender' }]));
+  p('3h9 Eigener Kalender: gesendet mit Zeit, Nummer +43, Zeitzone, UTM', JSON.stringify([b.start === start, b.name, b.email, b.telefon, b.zeitzone, 'firma' in b, b.tracking]), JSON.stringify([true, 'Max Muster', 'max@example.com', '+436641234567', 'Europe/Vienna', false, { utm_source: 'pruefung', utm_campaign: 'kalender' }]));
   p('3h10 Eigener Kalender: danach weiter auf /danke/', new URL(page.url()).pathname, '/danke/');
   p('3h11 Eigener Kalender: keine JS-Fehler, Monat abgefragt', fehler.length === 0 && monate.length > 0 ? 'ok' : JSON.stringify({ fehler, monate }), 'ok');
   await ctx.close();

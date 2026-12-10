@@ -57,7 +57,7 @@ p('termine: vergangener Monat -> leer', [r.status, (await r.json()).zeiten], [20
 
 // --- buchen ---
 const morgen = new Date(Date.now() + 864e5).toISOString();
-const gut = { start: morgen, name: 'Erika Muster', email: 'erika@example.com', telefon: '+43 660 123 4567', zeitzone: 'Europe/Vienna', firma: '' };
+const gut = { start: morgen, name: 'Erika Muster', email: 'erika@example.com', telefon: '+43 660 123 4567', zeitzone: 'Europe/Vienna' };
 const post = (body, kopf = {}) => ruf(buchen, BASIS + '/api/buchen', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: BASIS, ...kopf }, body: JSON.stringify(body) });
 
 anfragen.length = 0;
@@ -76,8 +76,10 @@ await post({ ...gut, tracking: { utm_source: 'facebook', utm_campaign: 'dez' } }
 p('buchen: utm wird weitergegeben', JSON.parse(anfragen[0].opt.body).tracking, { salesforce_uuid: null, utm_source: 'facebook', utm_medium: null, utm_campaign: 'dez', utm_content: null, utm_term: null });
 
 anfragen.length = 0;
-r = await post({ ...gut, firma: 'Bot GmbH' });
-p('buchen: Honigtopf -> ok, aber keine Buchung', [r.status, anfragen.length], [200, 0]);
+// 10.12.2026: Chrome fuellte das versteckte Feld "Firma" aus, die Buchung wurde still verworfen.
+// Ein Feld "firma" (z. B. von einer noch zwischengespeicherten alten Seite) darf nichts verhindern.
+r = await post({ ...gut, firma: 'NOW Consulting' });
+p('buchen: Feld firma ausgefuellt -> wird trotzdem gebucht', [r.status, anfragen.length], [200, 1]);
 
 for (const [name, aenderung] of [['Name fehlt', { name: 'E' }], ['E-Mail falsch', { email: 'erika@' }], ['Telefon ohne Vorwahl', { telefon: '0660 1234567' }], ['Zeit vorbei', { start: '2020-01-01T09:00:00Z' }]]) {
   anfragen.length = 0;

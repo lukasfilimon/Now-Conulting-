@@ -5,11 +5,12 @@
    verschickt danach wie bei einer Buchung auf seiner Seite Bestaetigung,
    Kalendereinladung, Erinnerungen und die Links zum Verschieben/Absagen.
 
-   Erwartet JSON: { start, name, email, telefon, zeitzone, firma }
+   Erwartet JSON: { start, name, email, telefon, zeitzone, tracking }
    - start: UTC-Zeitpunkt aus /api/termine
    - telefon: mit Laendervorwahl (+43...), NOW ruft an (outbound_call)
-   - firma: Honigtopf-Feld, fuer Menschen unsichtbar. Ist es gefuellt,
-     antwortet die Funktion "ok", bucht aber nichts.
+   Kein Honigtopf-Feld mehr (10.12.2026): Chrome hat das versteckte Feld
+   "Firma" automatisch ausgefuellt, die Funktion hat dann "ok" gesagt und
+   nichts gebucht. Eine Buchung wird nie still verworfen.
    Antwort: { ok: true } | { fehler: 'vergeben' | 'eingabe' | 'calendly' | 'kein-token' }
    Persoenliche Daten werden nicht geloggt.
    ============================================================ */
@@ -40,7 +41,6 @@ export default async (req) => {
   let d;
   try { d = await req.json(); } catch (e) { return json({ fehler: 'eingabe' }, 400); }
   if (!d || typeof d !== 'object') return json({ fehler: 'eingabe' }, 400);
-  if (d.firma) return json({ ok: true });                       // Honigtopf: still nichts tun
 
   const name = String(d.name || '').trim().replace(/\s+/g, ' ');
   const email = String(d.email || '').trim();

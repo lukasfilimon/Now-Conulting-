@@ -200,7 +200,6 @@
       + '</select><span class="buchung__vorwahl-zeige" aria-hidden="true">' + esc(vorwahlZeige(w)) + '</span></div><input id="b-tel" name="telefon" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" required aria-describedby="b-tel-h b-tel-f" value="' + esc(gemerkt.telefon) + '" /></div>'
       + '<p class="buchung__hinweis" id="b-tel-h">Wir rufen dich zum Termin unter dieser Nummer an.</p>'
       + '<p class="buchung__fehler" id="b-tel-f"></p></div>'
-      + '<div class="buchung__honig" aria-hidden="true"><label for="b-firma">Firma</label><input id="b-firma" name="firma" tabindex="-1" autocomplete="off" /></div>'
       + '<p class="buchung__meldung" role="alert"></p>'
       + '<button type="submit" class="btn btn--gold btn--large buchung__senden">Erstgespräch buchen</button>'
       + '<p class="buchung__recht">Mit dem Buchen gilt unsere <a href="/datenschutz/">Datenschutzerklärung</a>.</p>'
@@ -282,7 +281,7 @@
     location.search.replace(/[?&](utm_(?:source|medium|campaign|content|term))=([^&]*)/g, function (_, k, v) {
       try { tracking[k] = decodeURIComponent(v.replace(/\+/g, ' ')); } catch (x) {}
     });
-    var daten = { start: stand.zeit, name: gemerkt.name, email: gemerkt.email, telefon: tel, zeitzone: ZONE, firma: e.firma.value, tracking: tracking };
+    var daten = { start: stand.zeit, name: gemerkt.name, email: gemerkt.email, telefon: tel, zeitzone: ZONE, tracking: tracking };
 
     var anfrage = DEMO
       ? new Promise(function (ok) { setTimeout(function () { ok({ ok: true, demo: true }); }, 900); })

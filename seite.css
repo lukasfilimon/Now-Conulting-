@@ -1140,7 +1140,6 @@ html { scroll-behavior: smooth; }
 .buchung__senden { width: 100%; margin-top: 4px; }
 .buchung__senden[aria-busy="true"] { opacity: 0.7; cursor: progress; }
 .buchung__recht { margin: 0; font-size: 0.8rem; line-height: 1.5; text-align: center; color: var(--b-leise); }
-.buchung__honig { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 
 /* Rand: Zeitzone, Vorschau-Schild, Text nach der Vorschau-Buchung */
 .buchung__zone { margin: 18px 0 0; font-size: 0.8rem; line-height: 1.5; color: var(--b-leise); }
