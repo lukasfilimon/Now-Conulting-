@@ -361,9 +361,12 @@ console.log('  OK   2 kein Ueberstand auf 9 Breiten x 5 Seiten (gesammelt)');
   p('3h11 Eigener Kalender: keine JS-Fehler, Monat abgefragt', fehler.length === 0 && monate.length > 0 ? 'ok' : JSON.stringify({ fehler, monate }), 'ok');
   await ctx.close();
 }
-// Lead getrennt pruefen: auf /danke/ ist window.__fbq weg, darum hier ohne Weiterleitung
+// Lead getrennt pruefen: auf /danke/ ist window.__fbq weg, darum hier ohne Weiterleitung.
+// Dazu die Vorwahl (Lukas 10.12.2026): auch bei deutschem Browser +43 voreingestellt;
+// setzt der Browser die ganze Nummer ein, springt die Vorwahl aufs Land.
 {
-  const ctx = await browser.newContext({ timezoneId: 'Europe/Vienna' });
+  const ctx = await browser.newContext({ timezoneId: 'Europe/Vienna', locale: 'de-DE' });
+  let gesendet = {};
   await ctx.addInitScript(() => { try { localStorage.setItem('consent_v1', 'all'); } catch (e) {} });
   await ctx.route('**/*', r => {
     const u = r.request().url();
@@ -374,7 +377,7 @@ console.log('  OK   2 kein Ueberstand auf 9 Breiten x 5 Seiten (gesammelt)');
       for (let t = 1; t <= 28; t++) if (Date.UTC(j, mo - 1, t, 9) > Date.now() + 3600e3) zeiten.push(new Date(Date.UTC(j, mo - 1, t, 9)).toISOString());
       return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ zeiten }) });
     }
-    if (pfad === '/api/buchen') return r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' });
+    if (pfad === '/api/buchen') { gesendet = JSON.parse(r.request().postData() || '{}'); return r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }); }
     if (pfad === '/danke/') return r.fulfill({ status: 200, contentType: 'text/html', body: '<p>danke</p>' });
     r.continue();
   });
@@ -384,10 +387,20 @@ console.log('  OK   2 kein Ueberstand auf 9 Breiten x 5 Seiten (gesammelt)');
   await page.evaluate(() => { const a = []; sessionStorage.setItem('fbq', '[]'); window.fbq = function () { a.push([arguments[0], arguments[1], arguments[3] && arguments[3].eventID ? 'id' : 'keine-id']); sessionStorage.setItem('fbq', JSON.stringify(a)); }; });
   await page.locator('.buchung__tag.ist-frei').first().click();
   await page.locator('.buchung__zeit').first().click();
-  await page.fill('#b-name', 'Max Muster'); await page.fill('#b-email', 'max@example.com'); await page.fill('#b-tel', '+49 151 2345678');
+  await page.waitForSelector('#b-tel');
+  const vorwahl = () => page.evaluate(() => document.querySelector('[name=vorwahl]').value + '|' + document.querySelector('.buchung__vorwahl-zeige').textContent + '|' + document.getElementById('b-tel').value);
+  p('3h12a Vorwahl: auch bei deutschem Browser +43 voreingestellt', await vorwahl(), '+43|+43|');
+  await page.evaluate(() => { const f = document.getElementById('b-tel'); f.value = '+4915123456789'; f.dispatchEvent(new Event('input', { bubbles: true })); });
+  p('3h12b Vorwahl: eingesetzte Nummer +49... -> Land +49, Nummer ohne Vorwahl', await vorwahl(), '+49|+49|151 23456789');
+  await page.evaluate(() => { const f = document.getElementById('b-tel'); f.value = '+44 20 7946 0000'; f.dispatchEvent(new Event('input', { bubbles: true })); });
+  p('3h12c Vorwahl: anderes Land bleibt ganz stehen', await vorwahl(), '|Andere|+44 20 7946 0000');
+  await page.evaluate(() => { const f = document.getElementById('b-tel'); f.value = '0043 664 1234567'; f.dispatchEvent(new Event('input', { bubbles: true })); });
+  p('3h12d Vorwahl: 0043 ... -> +43, Nummer ohne Vorwahl', await vorwahl(), '+43|+43|664 1234567');
+  await page.fill('#b-name', 'Max Muster'); await page.fill('#b-email', 'max@example.com');
   await page.click('.buchung__senden');
   for (let i = 0; i < 25 && !/\/danke\/$/.test(page.url()); i++) await page.waitForTimeout(200);
   p('3h12 Eigener Kalender: Buchung -> genau einmal NOW_LEAD + Lead, gleiche ID', await page.evaluate(() => sessionStorage.getItem('fbq')), JSON.stringify([['trackCustom', 'NOW_LEAD', 'id'], ['track', 'Lead', 'id']]));
+  p('3h12e Vorwahl: gesendet als +436641234567', gesendet.telefon, '+436641234567');
   await ctx.close();
 }
 // Vorschau-Modus: Beispielzeiten, keine Anfrage an die Schnittstelle

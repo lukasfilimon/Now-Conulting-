@@ -175,13 +175,11 @@
   }
 
   // ---------- Ansicht 3: Angaben ----------
-  function vorwahlStandard() {
-    var l = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || '']).join(',');
-    if (/-CH\b/i.test(l)) return '+41';
-    if (/-DE\b/i.test(l)) return '+49';
-    return '+43';
-  }
-  var gemerkt = { name: '', email: '', vorwahl: vorwahlStandard(), telefon: '' };
+  // Vorwahl: immer Oesterreich voreingestellt (Lukas 10.12.2026). Zu sehen ist
+  // nur "+43", die Laendernamen erst in der aufgeklappten Liste.
+  var VORWAHLEN = [['+43', 'Österreich'], ['+49', 'Deutschland'], ['+41', 'Schweiz']];
+  function vorwahlZeige(v) { return v || 'Andere'; }
+  var gemerkt = { name: '', email: '', vorwahl: '+43', telefon: '' };
 
   function ansichtDaten() {
     var w = gemerkt.vorwahl;
@@ -196,9 +194,10 @@
       + '<input id="b-email" name="email" type="email" inputmode="email" autocomplete="email" maxlength="200" required aria-describedby="b-email-f" value="' + esc(gemerkt.email) + '" />'
       + '<p class="buchung__fehler" id="b-email-f"></p></div>'
       + '<div class="buchung__feld"><label for="b-tel">Telefonnummer</label>'
-      + '<div class="buchung__tel"><select name="vorwahl" aria-label="Ländervorwahl">'
-      + ['+43|AT +43', '+49|DE +49', '+41|CH +41'].map(function (o) { var v = o.split('|'); return '<option value="' + v[0] + '"' + (v[0] === w ? ' selected' : '') + '>' + v[1] + '</option>'; }).join('')
-      + '</select><input id="b-tel" name="telefon" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" required aria-describedby="b-tel-h b-tel-f" value="' + esc(gemerkt.telefon) + '" /></div>'
+      + '<div class="buchung__tel"><div class="buchung__vorwahl"><select name="vorwahl" aria-label="Ländervorwahl" autocomplete="tel-country-code">'
+      + VORWAHLEN.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === w ? ' selected' : '') + '>' + o[1] + ' ' + o[0] + '</option>'; }).join('')
+      + '<option value=""' + (w === '' ? ' selected' : '') + '>Anderes Land</option>'
+      + '</select><span class="buchung__vorwahl-zeige" aria-hidden="true">' + esc(vorwahlZeige(w)) + '</span></div><input id="b-tel" name="telefon" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" required aria-describedby="b-tel-h b-tel-f" value="' + esc(gemerkt.telefon) + '" /></div>'
       + '<p class="buchung__hinweis" id="b-tel-h">Wir rufen dich zum Termin unter dieser Nummer an.</p>'
       + '<p class="buchung__fehler" id="b-tel-f"></p></div>'
       + '<div class="buchung__honig" aria-hidden="true"><label for="b-firma">Firma</label><input id="b-firma" name="firma" tabindex="-1" autocomplete="off" /></div>'
@@ -211,8 +210,40 @@
   function nummer(vorwahl, roh) {
     var n = String(roh || '').replace(/[\s\-/().]/g, '');
     if (/^00/.test(n)) n = '+' + n.slice(2);
-    if (n.charAt(0) !== '+') n = vorwahl + n.replace(/^0+/, '');
+    if (n.charAt(0) !== '+' && vorwahl) n = vorwahl + n.replace(/^0+/, '');
     return n;
+  }
+  // Steht die Nummer mit Vorwahl im Feld (Google/Apple setzen sie so ein, oder
+  // eingefuegt, oder +43/0043 getippt): Land links waehlen, rechts nur die
+  // Nummer ohne Vorwahl und ohne fuehrende 0. Andere Laender: Nummer bleibt
+  // ganz stehen, links "Andere".
+  function aufteilen(form) {
+    var feld = form.elements.telefon, wahl = form.elements.vorwahl;
+    var roh = feld.value.trim();
+    var kurz = roh.replace(/[\s\-/().]/g, '');
+    if (/^00/.test(kurz)) kurz = '+' + kurz.slice(2);
+    if (kurz.charAt(0) === '+' && kurz.length > 4) {
+      var treffer = '';
+      VORWAHLEN.forEach(function (o) { if (kurz.indexOf(o[0]) === 0) treffer = o[0]; });
+      if (treffer) {
+        var rest = roh.replace(/^(\+|00)/, ''), ziffern = 0, i = 0;
+        while (i < rest.length && ziffern < treffer.length - 1) { if (/\d/.test(rest.charAt(i))) ziffern++; i++; }
+        rest = rest.slice(i).replace(/^[\s\-/.]*(\(0\)|0+)?[\s\-/.]*/, '');
+        // Handynummer ohne Leerzeichen lesbar machen: 664 1234567, 151 2345678, 79 123 45 67
+        if (/^\d+$/.test(rest)) {
+          if (treffer === '+43') rest = rest.replace(/^(6\d\d)(\d{4,})$/, '$1 $2');
+          else if (treffer === '+49') rest = rest.replace(/^(1[5-7]\d)(\d{4,})$/, '$1 $2');
+          else rest = rest.replace(/^(7[5-9])(\d{3})(\d{2})(\d{2})$/, '$1 $2 $3 $4');
+        }
+        feld.value = rest;
+      }
+      wahl.value = treffer;
+    }
+    zeigeVorwahl(form);
+  }
+  function zeigeVorwahl(form) {
+    var z = form.querySelector('.buchung__vorwahl-zeige');
+    if (z) z.textContent = vorwahlZeige(form.elements.vorwahl.value);
   }
   function feldFehler(form, name, text) {
     var f = form.elements[name], p = document.getElementById('b-' + (name === 'telefon' ? 'tel' : name) + '-f');
@@ -223,12 +254,16 @@
 
   function senden(form) {
     var e = form.elements;
+    aufteilen(form);
     gemerkt = { name: e.name.value.trim(), email: e.email.value.trim(), vorwahl: e.vorwahl.value, telefon: e.telefon.value.trim() };
     var tel = nummer(gemerkt.vorwahl, gemerkt.telefon);
+    var telFehler = /^\+[1-9]\d{6,14}$/.test(tel) ? ''
+      : (!gemerkt.vorwahl && gemerkt.telefon && tel.charAt(0) !== '+') ? 'Bitte gib die Nummer mit Ländervorwahl ein, zum Beispiel +44 …'
+      : 'Bitte gib deine Telefonnummer ein.';
     var gut = [
       feldFehler(form, 'name', gemerkt.name.replace(/\s+/g, ' ').length >= 2 ? '' : 'Bitte gib deinen Namen ein.'),
       feldFehler(form, 'email', /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(gemerkt.email) ? '' : 'Bitte gib eine gültige E-Mail-Adresse ein.'),
-      feldFehler(form, 'telefon', /^\+[1-9]\d{6,14}$/.test(tel) ? '' : 'Bitte gib deine Telefonnummer ein.')
+      feldFehler(form, 'telefon', telFehler)
     ];
     if (gut.indexOf(false) !== -1) {
       var erster = form.querySelector('[aria-invalid="true"]');
@@ -306,6 +341,17 @@
       stand.tag = stand.zeit = null;
       ansichtTag(true);
     }
+  });
+  // Automatisch ausgefuellt, eingefuegt (kein inputType oder Ersetzen/Einfuegen)
+  // oder Feld verlassen: Vorwahl erkennen. Beim Tippen nicht, sonst springt es.
+  buehne.addEventListener('input', function (ev) {
+    var t = ev.target;
+    if (t.name === 'telefon' && (!ev.inputType || /^insert(ReplacementText|FromPaste|FromDrop)$/.test(ev.inputType))) aufteilen(t.form);
+  });
+  buehne.addEventListener('change', function (ev) {
+    var t = ev.target;
+    if (t.name === 'telefon') aufteilen(t.form);
+    else if (t.name === 'vorwahl') zeigeVorwahl(t.form);
   });
   buehne.addEventListener('submit', function (ev) {
     ev.preventDefault();
