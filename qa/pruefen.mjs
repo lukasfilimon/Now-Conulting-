@@ -27,7 +27,10 @@ const p = (name, ist, soll = true) => {
   page.on('pageerror', e => { if (!/Vimeo is not defined/.test(e.message)) fehler.push(e.message); });
   page.on('console', m => { if (m.type() === 'error' && !/ERR_|net::|Vimeo/.test(m.text())) fehler.push(m.text()); });
   await page.goto(BASIS + '/', { waitUntil: 'networkidle' });
-  await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 500) { scrollTo(0, y); await new Promise(r => setTimeout(r, 40)); } });
+  // behavior 'instant': die Seite scrollt sonst weich (scroll-behavior: smooth),
+  // jeder Schritt startet das Gleiten neu und die Schleife kommt kaum vom Fleck;
+  // danach glitt sie noch 1,3 s nach unten und 1m (FAQ-Linie) kippte je nach Tempo
+  await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 500) { scrollTo({ top: y, behavior: 'instant' }); await new Promise(r => setTimeout(r, 40)); } });
   await page.waitForTimeout(800);
   p('1a keine JS-Fehler', fehler.join(' | '), '');
   p('1b kein Request an Meta vor Zustimmung', anfragen.some(u => /facebook/.test(u)), false);
