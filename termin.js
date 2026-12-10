@@ -38,6 +38,13 @@
     if (ph) ph.remove();
     box.style.height = '660px';                           // Startwert UND Rueckfallebene
 
+    // Calendly braucht 3 bis 8 s (eigene App, rund 3 MB). Bis es sich meldet,
+    // steht eine ruhige Kalender-Skizze in der Form seiner Karte da statt
+    // eines leeren Kastens (Lukas 10.12.2026: "Kalender schneller")
+    box.appendChild(skizze());
+    box.setAttribute('aria-busy', 'true');
+    setTimeout(skizzeWeg, 30000);                         // falls Calendly nie antwortet
+
     var ifr = document.createElement('iframe');
     ifr.src = url
       + '?embed_domain=' + encodeURIComponent(location.host)
@@ -48,6 +55,28 @@
     ifr.style.cssText = 'width:100%;height:100%;border:0;display:block;';
     box.appendChild(ifr);
     if (hatteFokus) ifr.focus();
+  }
+
+  function skizze() {
+    var k = document.createElement('div');
+    k.className = 'kalender__skizze';
+    k.setAttribute('aria-hidden', 'true');
+    var zellen = '';
+    for (var i = 0; i < 35; i++) zellen += '<i></i>';
+    var tage = '';
+    for (var j = 0; j < 7; j++) tage += '<i></i>';
+    k.innerHTML = '<div class="kalender__skizze-karte"><div class="kalender__skizze-spalte">'
+      + '<b class="ks-titel"></b><b class="ks-monat"></b>'
+      + '<div class="ks-tage">' + tage + '</div><div class="ks-raster">' + zellen + '</div>'
+      + '<b class="ks-zone"></b></div></div>';
+    return k;
+  }
+  function skizzeWeg() {
+    var k = box.querySelector('.kalender__skizze');
+    box.removeAttribute('aria-busy');
+    if (!k || k.classList.contains('ist-weg')) return;
+    k.classList.add('ist-weg');
+    setTimeout(function () { if (k.parentNode) k.parentNode.removeChild(k); }, 450);
   }
 
   function daten(e) {
@@ -61,6 +90,7 @@
   // Zwischenwerte wie 2 px und 26 px: alles unter 300 px ignorieren.
   window.addEventListener('message', function (e) {
     var d = daten(e);
+    if (d && d.event === 'calendly.event_type_viewed') skizzeWeg();   // Calendly steht
     if (!d || d.event !== 'calendly.page_height') return;
     var h = parseInt(d.payload && d.payload.height, 10);
     if (!h || h < 300) return;
