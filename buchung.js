@@ -286,12 +286,53 @@
   // ---------- Ansicht 3: Angaben ----------
   // Vorwahl: immer Oesterreich voreingestellt (Lukas 10.12.2026). Zu sehen ist
   // nur "+43", die Laendernamen erst in der aufgeklappten Liste.
-  var VORWAHLEN = [['+43', 'Österreich'], ['+49', 'Deutschland'], ['+41', 'Schweiz']];
+  // Die Liste hat ALLE Laender (Region + Vorwahl, aus libphonenumber 9.0.45).
+  // Grund: iPhone und Chrome stellen beim automatischen Ausfuellen die Vorwahl
+  // links ein und setzen rechts nur die Nummer ohne Vorwahl ein. Fehlte das
+  // Land in der Liste, blieb +43 stehen und die Nummer waere falsch gebucht
+  // worden (Lukas, 10.12.2026, Dubai-Nummer am iPhone). Oesterreich,
+  // Deutschland, Schweiz stehen oben.
+  var LAENDER = 'AC247 AD376 AE971 AF93 AG1 AI1 AL355 AM374 AO244 AR54 AS1 AT43 AU61 AW297 AX358 AZ994 BA387 BB1 BD880 BE32 BF226 BG359 BH973 BI257 BJ229 BL590 BM1 BN673 BO591 BQ599 BR55 BS1 BT975 BW267 BY375 BZ501 CA1 CC61 CD243 CF236 CG242 CH41 CI225 CK682 CL56 CM237 CN86 CO57 CR506 CU53 CV238 CW599 CX61 CY357 CZ420 DE49 DJ253 DK45 DM1 DO1 DZ213 EC593 EE372 EG20 EH212 ER291 ES34 ET251 FI358 FJ679 FK500 FM691 FO298 FR33 GA241 GB44 GD1 GE995 GF594 GG44 GH233 GI350 GL299 GM220 GN224 GP590 GQ240 GR30 GT502 GU1 GW245 GY592 HK852 HN504 HR385 HT509 HU36 ID62 IE353 IL972 IM44 IN91 IO246 IQ964 IR98 IS354 IT39 JE44 JM1 JO962 JP81 KE254 KG996 KH855 KI686 KM269 KN1 KP850 KR82 KW965 KY1 KZ7 LA856 LB961 LC1 LI423 LK94 LR231 LS266 LT370 LU352 LV371 LY218 MA212 MC377 MD373 ME382 MF590 MG261 MH692 MK389 ML223 MM95 MN976 MO853 MP1 MQ596 MR222 MS1 MT356 MU230 MV960 MW265 MX52 MY60 MZ258 NA264 NC687 NE227 NF672 NG234 NI505 NL31 NO47 NP977 NR674 NU683 NZ64 OM968 PA507 PE51 PF689 PG675 PH63 PK92 PL48 PM508 PR1 PS970 PT351 PW680 PY595 QA974 RE262 RO40 RS381 RU7 RW250 SA966 SB677 SC248 SD249 SE46 SG65 SH290 SI386 SJ47 SK421 SL232 SM378 SN221 SO252 SR597 SS211 ST239 SV503 SX1 SY963 SZ268 TA290 TC1 TD235 TG228 TH66 TJ992 TK690 TL670 TM993 TN216 TO676 TR90 TT1 TV688 TW886 TZ255 UA380 UG256 US1 UY598 UZ998 VA39 VC1 VE58 VG1 VI1 VN84 VU678 WF681 WS685 XK383 YE967 YT262 ZA27 ZM260 ZW263';
+  var HAUPTLAND = { 1: 'US', 7: 'RU', 39: 'IT', 44: 'GB', 47: 'NO', 61: 'AU', 212: 'MA', 262: 'RE', 290: 'SH', 358: 'FI', 590: 'GP', 599: 'CW' };
+  var OBEN = { AT: 'Österreich', DE: 'Deutschland', CH: 'Schweiz' };
+  var NULL_BLEIBT = { '+39': 1, '+378': 1, '+379': 1 };      // Italien: die 0 gehoert zur Nummer
+  var liste = null;
+  function vorwahlListe() {
+    if (liste) return liste;
+    var namen = null;
+    try { namen = new Intl.DisplayNames(['de'], { type: 'region' }); } catch (x) {}
+    var alle = LAENDER.split(' ').map(function (x) {
+      var r = x.slice(0, 2), name = OBEN[r];
+      if (!name) { try { name = namen && namen.of(r); } catch (x) {} }
+      return { land: r, code: '+' + x.slice(2), name: name || r };
+    });
+    var codes = {};
+    alle.forEach(function (o) { codes[o.code] = 1; });
+    liste = {
+      oben: ['AT', 'DE', 'CH'].map(function (r) { return alle.filter(function (o) { return o.land === r; })[0]; }),
+      rest: alle.filter(function (o) { return !OBEN[o.land]; }).sort(function (a, b) { return a.name.localeCompare(b.name, 'de'); }),
+      codes: codes
+    };
+    return liste;
+  }
+  // Land zu einer Vorwahl; bei geteilten Vorwahlen (+1, +44, +7 ...) das Hauptland
+  function landZu(code) {
+    if (!code || !vorwahlListe().codes[code]) return '';
+    if (HAUPTLAND[code.slice(1)]) return HAUPTLAND[code.slice(1)];
+    var o = liste.oben.concat(liste.rest).filter(function (x) { return x.code === code; })[0];
+    return o ? o.land : '';
+  }
+  function landVon(wahl) { var o = wahl.options[wahl.selectedIndex]; return (o && o.getAttribute('data-land')) || ''; }
+  function waehleVorwahl(wahl, code) {
+    var land = landZu(code), o = land && wahl.querySelector('option[data-land="' + land + '"]');
+    if (o) o.selected = true; else wahl.value = '';
+  }
   function vorwahlZeige(v) { return v || 'Andere'; }
-  var gemerkt = { name: '', email: '', vorwahl: '+43', telefon: '' };
+  var gemerkt = { name: '', email: '', vorwahl: '+43', land: 'AT', telefon: '' };
 
   function ansichtDaten() {
-    var w = gemerkt.vorwahl;
+    var w = gemerkt.vorwahl, land = gemerkt.land, l = vorwahlListe();
+    function option(o) { return '<option value="' + o.code + '" data-land="' + o.land + '"' + (o.land === land ? ' selected' : '') + '>' + esc(o.name) + ' ' + o.code + '</option>'; }
     zeige(ZURUECK
       + '<h2 class="buchung__titel" tabindex="-1">Deine <em>Angaben</em></h2>'
       + '<p class="buchung__wahl">' + esc(tagText(stand.tag)) + ' · ' + esc(uhr(stand.zeit)) + ' Uhr</p>'
@@ -304,8 +345,8 @@
       + '<p class="buchung__fehler" id="b-email-f"></p></div>'
       + '<div class="buchung__feld"><label for="b-tel">Telefonnummer</label>'
       + '<div class="buchung__tel"><div class="buchung__vorwahl"><select name="vorwahl" aria-label="Ländervorwahl" autocomplete="tel-country-code">'
-      + VORWAHLEN.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === w ? ' selected' : '') + '>' + o[1] + ' ' + o[0] + '</option>'; }).join('')
-      + '<option value=""' + (w === '' ? ' selected' : '') + '>Anderes Land</option>'
+      + l.oben.map(option).join('') + '<option disabled>──────────</option>' + l.rest.map(option).join('')
+      + '<option value=""' + (land === '' ? ' selected' : '') + '>Anderes Land</option>'
       + '</select><span class="buchung__vorwahl-zeige" aria-hidden="true">' + esc(vorwahlZeige(w)) + '</span></div><input id="b-tel" name="telefon" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" required aria-describedby="b-tel-h b-tel-f" value="' + esc(gemerkt.telefon) + '" /></div>'
       + '<p class="buchung__hinweis" id="b-tel-h">Wir rufen dich zum Termin unter dieser Nummer an.</p>'
       + '<p class="buchung__fehler" id="b-tel-f"></p></div>'
@@ -318,7 +359,7 @@
   function nummer(vorwahl, roh) {
     var n = String(roh || '').replace(/[\s\-/().]/g, '');
     if (/^00/.test(n)) n = '+' + n.slice(2);
-    if (n.charAt(0) !== '+' && vorwahl) n = vorwahl + n.replace(/^0+/, '');
+    if (n.charAt(0) !== '+' && vorwahl) n = vorwahl + (NULL_BLEIBT[vorwahl] ? n : n.replace(/^0+/, ''));
     return n;
   }
   // Steht die Nummer mit Vorwahl im Feld (Google/Apple setzen sie so ein, oder
@@ -331,14 +372,16 @@
     var kurz = roh.replace(/[\s\-/().]/g, '');
     if (/^00/.test(kurz)) kurz = '+' + kurz.slice(2);
     if (kurz.charAt(0) === '+' && kurz.length > 4) {
-      var treffer = '';
-      VORWAHLEN.forEach(function (o) { if (kurz.indexOf(o[0]) === 0) treffer = o[0]; });
+      // Vorwahlen sind praefixfrei: hoechstens eine passt (1 bis 3 Ziffern)
+      var codes = vorwahlListe().codes, treffer = '';
+      for (var lang = 1; lang <= 3 && !treffer; lang++) if (codes['+' + kurz.substr(1, lang)]) treffer = '+' + kurz.substr(1, lang);
       if (treffer) {
         var rest = roh.replace(/^(\+|00)/, ''), ziffern = 0, i = 0;
         while (i < rest.length && ziffern < treffer.length - 1) { if (/\d/.test(rest.charAt(i))) ziffern++; i++; }
-        feld.value = lesbar(treffer, rest.slice(i).replace(/^[\s\-/.]*(\(0\)|0+)?[\s\-/.]*/, ''));
+        var null_ = NULL_BLEIBT[treffer] ? /^[\s\-/.]*(\(0\))?[\s\-/.]*/ : /^[\s\-/.]*(\(0\)|0+)?[\s\-/.]*/;
+        feld.value = lesbar(treffer, rest.slice(i).replace(null_, ''));
       }
-      wahl.value = treffer;
+      waehleVorwahl(wahl, treffer);
     } else if (/^\d+$/.test(roh)) {
       // Chrome setzt bei getrennter Vorwahl nur die Nummer ein (6641234567)
       feld.value = lesbar(wahl.value, roh);
@@ -354,8 +397,9 @@
     return n;
   }
   function zeigeVorwahl(form) {
-    var z = form.querySelector('.buchung__vorwahl-zeige');
-    if (z) z.textContent = vorwahlZeige(form.elements.vorwahl.value);
+    var z = form.querySelector('.buchung__vorwahl-zeige'), wahl = form.elements.vorwahl;
+    if (wahl.selectedIndex < 0) wahl.value = '';            // Browser wollte ein Land ohne Eintrag: dann "Andere"
+    if (z) z.textContent = vorwahlZeige(wahl.value);
   }
   function feldFehler(form, name, text) {
     var f = form.elements[name], p = document.getElementById('b-' + (name === 'telefon' ? 'tel' : name) + '-f');
@@ -367,7 +411,7 @@
   function senden(form) {
     var e = form.elements;
     aufteilen(form);
-    gemerkt = { name: e.name.value.trim(), email: e.email.value.trim(), vorwahl: e.vorwahl.value, telefon: e.telefon.value.trim() };
+    gemerkt = { name: e.name.value.trim(), email: e.email.value.trim(), vorwahl: e.vorwahl.value, land: landVon(e.vorwahl), telefon: e.telefon.value.trim() };
     var tel = nummer(gemerkt.vorwahl, gemerkt.telefon);
     var telFehler = /^\+[1-9]\d{6,14}$/.test(tel) ? ''
       : (!gemerkt.vorwahl && gemerkt.telefon && tel.charAt(0) !== '+') ? 'Bitte gib die Nummer mit Ländervorwahl ein, zum Beispiel +44 …'
@@ -448,7 +492,7 @@
       var form = ansicht.querySelector('.buchung__form');
       if (form) {
         var f = form.elements;
-        gemerkt = { name: f.name.value, email: f.email.value, vorwahl: f.vorwahl.value, telefon: f.telefon.value };
+        gemerkt = { name: f.name.value, email: f.email.value, vorwahl: f.vorwahl.value, land: landVon(f.vorwahl), telefon: f.telefon.value };
         ansichtZeit(-1);
       } else {
         stand.monat = stand.tag ? stand.tag.slice(0, 7) : stand.monat;
@@ -463,8 +507,12 @@
   // oder Feld verlassen: Vorwahl erkennen. Beim Tippen nicht, sonst springt es.
   buehne.addEventListener('input', function (ev) {
     var t = ev.target;
-    if (t.name === 'telefon' && (!ev.inputType || /^insert(ReplacementText|FromPaste|FromDrop)$/.test(ev.inputType))) aufteilen(t.form);
-    else if (t.name === 'vorwahl') zeigeVorwahl(t.form);
+    if (t.name === 'telefon' && (!ev.inputType || /^insert(ReplacementText|FromPaste|FromDrop)$/.test(ev.inputType))) {
+      aufteilen(t.form);
+      // Beim automatischen Ausfuellen stellt der Browser die Vorwahl manchmal
+      // erst danach oder ohne Ereignis ein: Anzeige kurz darauf nachziehen
+      setTimeout(function () { if (t.form) zeigeVorwahl(t.form); }, 80);
+    } else if (t.name === 'vorwahl') zeigeVorwahl(t.form);
   });
   buehne.addEventListener('change', function (ev) {
     var t = ev.target;
