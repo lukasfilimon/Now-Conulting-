@@ -52,6 +52,7 @@
   var LETZTER_MONAT = monatPlus(ERSTER_MONAT, 5);
   var stand = { monat: ERSTER_MONAT, tag: null, zeit: null };
   var monate = {};                                        // 'JJJJ-MM' -> Promise({ 'JJJJ-MM-TT': [iso, ...] })
+  var geladen = {};                                       // 'JJJJ-MM' -> schon angekommene Tage
 
   // ---------- Daten ----------
   function abrufen(url) {
@@ -76,7 +77,7 @@
       var p = DEMO ? Promise.resolve(demoZeiten(m))
                    : abrufen('/api/termine?monat=' + m).then(function (d) { return d.zeiten; });
       monate[m] = p.then(gruppieren);
-      monate[m].catch(function () { delete monate[m]; });
+      monate[m].then(function (t) { geladen[m] = t; }, function () { delete monate[m]; });
     }
     return monate[m];
   }
@@ -107,70 +108,178 @@
   status.className = 'nur-vorlesen';
   status.setAttribute('aria-live', 'polite');
 
-  function zeige(html, fokus) {
-    buehne.innerHTML = '<div class="buchung__ansicht">' + html + '</div>';
+  // Weicher Wechsel zwischen den Ansichten (Lukas 10.12.2026: "alles soll
+  // smooth sein"): die alte Ansicht gleitet zur Seite und blendet aus, die
+  // neue kommt aus der Gegenrichtung, die Kartenhoehe gleitet mit. Vorwaerts
+  // (Tag -> Uhrzeit -> Angaben) nach links, Zurueck nach rechts. Ohne
+  // Richtung (erstes Zeichnen) und bei reduzierter Bewegung: sofort.
+  var RUHIG = matchMedia('(prefers-reduced-motion: reduce)');
+  var ansicht = buehne.querySelector('.buchung__ansicht');   // erst die Skizze aus dem HTML
+  var wechselUhr = 0;
+  function zeige(html, fokus, richtung) {
+    var neu = document.createElement('div');
+    neu.className = 'buchung__ansicht';
+    neu.innerHTML = html;
+    var alt = ansicht;
+    clearTimeout(wechselUhr);
+    Array.prototype.forEach.call(buehne.querySelectorAll('.buchung__ansicht.ist-weg'), function (x) { x.remove(); });
+    if (!richtung || !alt || RUHIG.matches || !buehne.offsetParent) {
+      buehne.textContent = '';
+      buehne.appendChild(neu);
+      buehne.classList.remove('ist-im-wechsel');
+      buehne.style.height = '';
+    } else {
+      buehne.classList.remove('ist-im-wechsel');
+      buehne.style.height = buehne.getBoundingClientRect().height + 'px';
+      alt.classList.remove('ist-neu');
+      alt.classList.add('ist-weg');
+      alt.setAttribute('inert', '');
+      alt.setAttribute('aria-hidden', 'true');
+      alt.style.setProperty('--weg', (richtung > 0 ? -1 : 1) * 22 + 'px');
+      neu.classList.add('ist-neu');
+      neu.style.setProperty('--her', (richtung > 0 ? 1 : -1) * 26 + 'px');
+      buehne.insertBefore(neu, alt);
+      buehne.classList.add('ist-im-wechsel');
+      buehne.style.height = neu.offsetHeight + 'px';         // liest das Layout: Start- und Zielhoehe stehen fest
+      wechselUhr = setTimeout(function () {
+        alt.remove();
+        buehne.classList.remove('ist-im-wechsel');
+        buehne.style.height = '';
+        neu.classList.remove('ist-neu');
+      }, 600);
+    }
+    ansicht = neu;
     if (fokus) {
-      var h = buehne.querySelector('.buchung__titel');
+      var h = neu.querySelector('.buchung__titel');
       if (h) h.focus({ preventScroll: true });
       // Am Handy liegt der Kartenanfang nach dem Wechsel oft ueber dem Bildschirm
       var r = karte.getBoundingClientRect();
-      if (r.top < 70) karte.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      if (r.top < 70) karte.scrollIntoView({ block: 'start', behavior: RUHIG.matches ? 'auto' : 'smooth' });
     }
+  }
+  // Erst zeigen, dass der Klick ankam (Knopf wird gold), dann wechseln
+  var besetzt = false;
+  function nachKurzem(knopf, weiter) {
+    if (besetzt) return;
+    besetzt = true;
+    if (knopf) knopf.classList.add('ist-gewaehlt');
+    setTimeout(function () { besetzt = false; weiter(); }, RUHIG.matches ? 0 : 120);
   }
 
   // ---------- Ansicht 1: Tag ----------
-  function ansichtTag(fokus) {
-    var m = stand.monat, a = m.split('-');
+  function monatsText(m) { var a = m.split('-'); return fmtMonat.format(new Date(Date.UTC(+a[0], +a[1] - 1, 1, 12))); }
+  var SKIZZE = '<div class="buchung__tage buchung__tage--laedt" aria-hidden="true">' + new Array(36).join('<i></i>') + '</div>';
+  function ansichtTag(fokus, richtung) {
+    var m = stand.monat;
     var kopf = '<h2 class="buchung__titel" tabindex="-1">Wähle deinen <em>Tag</em></h2>'
       + '<div class="buchung__monat">'
       + '<button type="button" class="buchung__pfeil" data-monat="-1" aria-label="Vorheriger Monat"' + (m <= ERSTER_MONAT ? ' disabled' : '') + '>' + PFEIL_L + '</button>'
-      + '<span class="buchung__monatsname">' + esc(fmtMonat.format(new Date(Date.UTC(+a[0], +a[1] - 1, 1, 12)))) + '</span>'
+      + '<span class="buchung__monatsname' + (richtung ? '' : ' ist-frisch') + '">' + esc(monatsText(m)) + '</span>'
       + '<button type="button" class="buchung__pfeil" data-monat="1" aria-label="Nächster Monat"' + (m >= LETZTER_MONAT ? ' disabled' : '') + '>' + PFEIL_R + '</button>'
       + '</div>'
       + '<div class="buchung__wochentage" aria-hidden="true"><span>Mo.</span><span>Di.</span><span>Mi.</span><span>Do.</span><span>Fr.</span><span>Sa.</span><span>So.</span></div>';
-    var skizze = '';
-    for (var i = 0; i < 35; i++) skizze += '<i></i>';
-    zeige(kopf + '<div class="buchung__tage buchung__tage--laedt" aria-hidden="true">' + skizze + '</div>', fokus);
-    karte.setAttribute('aria-busy', 'true');
-
+    // Monat schon da (zurueck aus den Uhrzeiten): gleich fertig zeichnen, sonst Skizze
+    zeige(kopf + (geladen[m] ? raster(m, geladen[m]).html : SKIZZE), fokus, richtung);
+    return rasterFuellen(m, 0);
+  }
+  // Nur Monatsname, Pfeile und Raster wechseln; Titel und Wochentage bleiben stehen
+  function monatWechseln(schritt) {
+    var m = monatPlus(stand.monat, schritt);
+    if (m < ERSTER_MONAT || m > LETZTER_MONAT) return;
+    stand.monat = m;
+    var name = ansicht.querySelector('.buchung__monatsname');
+    if (!name) { ansichtTag(false).then(null, fehlerMonat); return; }
+    name.textContent = monatsText(m);
+    name.classList.remove('ist-frisch');
+    void name.offsetWidth;                                  // Einblenden neu starten
+    name.classList.add('ist-frisch');
+    ansicht.querySelector('[data-monat="-1"]').disabled = m <= ERSTER_MONAT;
+    ansicht.querySelector('[data-monat="1"]').disabled = m >= LETZTER_MONAT;
+    rasterFuellen(m, schritt).then(null, fehlerMonat);
+  }
+  // Raster tauschen: altes gleitet weg, neues kommt aus der Blaetterrichtung.
+  // Reihenfolge wichtig: erst Lage messen und das neue einsetzen, dann das alte
+  // herausnehmen. Andersherum ist die Seite einen Augenblick kuerzer und der
+  // Browser springt am Seitenende nach oben (gesehen am Handy, 10.12.2026).
+  function rasterTauschen(html, richtung) {
+    Array.prototype.forEach.call(ansicht.querySelectorAll('.buchung__tage.ist-weg, .buchung__leer.ist-weg'), function (x) { x.remove(); });
+    var alt = ansicht.querySelector('.buchung__tage');
+    var leer = ansicht.querySelector('.buchung__leer');
+    var huelleR = document.createElement('div');
+    huelleR.innerHTML = html;
+    var neu = huelleR.firstChild;
+    var gleiten = alt && richtung && !RUHIG.matches;
+    var weg = gleiten ? [alt, leer].filter(Boolean).map(function (x) { return [x, x.offsetTop]; }) : [];
+    if (alt) alt.parentNode.insertBefore(neu, alt); else ansicht.appendChild(neu);
+    while (huelleR.firstChild) {
+      var dazu = huelleR.lastChild;
+      if (gleiten && dazu.nodeType === 1) dazu.classList.add('ist-frisch');
+      neu.parentNode.insertBefore(dazu, neu.nextSibling);
+    }
+    if (gleiten) {
+      neu.classList.add('ist-gleitet');
+      neu.style.setProperty('--her', (richtung > 0 ? 1 : -1) * 26 + 'px');
+      weg.forEach(function (x) {
+        x[0].classList.add('ist-weg');
+        x[0].style.top = x[1] + 'px';
+        x[0].style.setProperty('--weg', (richtung > 0 ? -1 : 1) * 22 + 'px');
+        setTimeout(function () { x[0].remove(); }, 400);
+      });
+    } else {
+      if (alt && !RUHIG.matches) neu.classList.add('ist-frisch');
+      if (alt) alt.remove();
+      if (leer) leer.remove();
+    }
+  }
+  function rasterFuellen(m, richtung) {
+    var sofort = geladen[m];
+    if (!sofort) {
+      karte.setAttribute('aria-busy', 'true');
+      if (richtung) rasterTauschen(SKIZZE, richtung);
+    }
     return holeMonat(m).then(function (tage) {
       if (stand.monat !== m) return;                      // inzwischen weitergeblaettert
       karte.removeAttribute('aria-busy');
-      var anzahl = new Date(Date.UTC(+a[0], +a[1], 0)).getUTCDate();
-      var erster = (new Date(Date.UTC(+a[0], +a[1] - 1, 1)).getUTCDay() + 6) % 7;   // Montag = 0
-      var html = '', frei = 0;
-      for (var l = 0; l < erster; l++) html += '<span class="buchung__tag ist-leer" aria-hidden="true"></span>';
-      for (var t = 1; t <= anzahl; t++) {
-        var k = m + '-' + (t < 10 ? '0' : '') + t;
-        var heute = k === HEUTE ? ' ist-heute' : '';
-        if (tage[k] && tage[k].length) {
-          frei++;
-          html += '<button type="button" class="buchung__tag ist-frei' + heute + (k === stand.tag ? ' ist-gewaehlt' : '') + '" data-tag="' + k + '" aria-label="' + esc(tagText(k)) + ', freie Termine">' + t + '</button>';
-        } else {
-          html += '<span class="buchung__tag' + heute + '" aria-hidden="true">' + t + '</span>';
-        }
-      }
-      var raster = buehne.querySelector('.buchung__tage');
-      raster.outerHTML = '<div class="buchung__tage">' + html + '</div>'
-        + (frei ? '' : '<p class="buchung__leer">In diesem Monat ist kein Termin mehr frei.</p>');
-      status.textContent = fmtMonat.format(new Date(Date.UTC(+a[0], +a[1] - 1, 1, 12))) + ': ' + (frei ? frei + ' Tage mit freien Terminen' : 'kein Termin frei');
+      var r = raster(m, tage);
+      // Schon gezeichnet (Monat war geladen und ohne Blaettern): nichts tauschen
+      if (!(sofort && !richtung)) rasterTauschen(r.html, sofort ? richtung : 0);
+      status.textContent = monatsText(m) + ': ' + (r.frei ? r.frei + ' Tage mit freien Terminen' : 'kein Termin frei');
       karte.setAttribute('data-bereit', '');
       if (m < LETZTER_MONAT) holeMonat(monatPlus(m, 1)).then(null, function () {});   // naechsten Monat schon holen
-      return frei;
+      return r.frei;
     });
+  }
+  function raster(m, tage) {
+    var a = m.split('-');
+    var anzahl = new Date(Date.UTC(+a[0], +a[1], 0)).getUTCDate();
+    var erster = (new Date(Date.UTC(+a[0], +a[1] - 1, 1)).getUTCDay() + 6) % 7;   // Montag = 0
+    var html = '', frei = 0;
+    for (var l = 0; l < erster; l++) html += '<span class="buchung__tag ist-leer" aria-hidden="true"></span>';
+    for (var t = 1; t <= anzahl; t++) {
+      var k = m + '-' + (t < 10 ? '0' : '') + t;
+      var heute = k === HEUTE ? ' ist-heute' : '';
+      if (tage[k] && tage[k].length) {
+        frei++;
+        html += '<button type="button" class="buchung__tag ist-frei' + heute + (k === stand.tag ? ' ist-gewaehlt' : '') + '" data-tag="' + k + '" aria-label="' + esc(tagText(k)) + ', freie Termine">' + t + '</button>';
+      } else {
+        html += '<span class="buchung__tag' + heute + '" aria-hidden="true">' + t + '</span>';
+      }
+    }
+    return { frei: frei, html: '<div class="buchung__tage">' + html + '</div>'
+      + (frei ? '' : '<p class="buchung__leer">In diesem Monat ist kein Termin mehr frei.</p>') };
   }
 
   // ---------- Ansicht 2: Uhrzeit ----------
-  function ansichtZeit() {
+  function ansichtZeit(richtung) {
     holeMonat(stand.tag.slice(0, 7)).then(function (tage) {
       var zeiten = tage[stand.tag] || [];
-      if (!zeiten.length) { stand.tag = null; ansichtTag(true); return; }
+      if (!zeiten.length) { stand.tag = null; ansichtTag(true, -1); return; }
       zeige(ZURUECK
         + '<h2 class="buchung__titel" tabindex="-1">Wähle deine <em>Uhrzeit</em></h2>'
         + '<p class="buchung__datum">' + esc(tagText(stand.tag)) + '</p>'
         + '<div class="buchung__zeiten">' + zeiten.map(function (iso) {
           return '<button type="button" class="buchung__zeit" data-zeit="' + iso + '">' + esc(uhr(iso)) + '</button>';
-        }).join('') + '</div>', true);
+        }).join('') + '</div>', true, richtung || 1);
     });
   }
 
@@ -203,7 +312,7 @@
       + '<p class="buchung__meldung" role="alert"></p>'
       + '<button type="submit" class="btn btn--gold btn--large buchung__senden">Erstgespräch buchen</button>'
       + '<p class="buchung__recht">Mit dem Buchen gilt unsere <a href="/datenschutz/">Datenschutzerklärung</a>.</p>'
-      + '</form>', true);
+      + '</form>', true, 1);
   }
 
   function nummer(vorwahl, roh) {
@@ -314,35 +423,40 @@
     zeige('<h2 class="buchung__titel" tabindex="-1">Vorschau: <em>gebucht</em></h2>'
       + '<p class="buchung__datum">' + esc(tagText(stand.tag)) + ' · ' + esc(uhr(stand.zeit)) + ' Uhr</p>'
       + '<p class="buchung__demo-text">Hier wäre der Termin jetzt in Calendly eingetragen und es ginge weiter zur Danke-Seite. In der Vorschau wird nichts gebucht.</p>'
-      + '<button type="button" class="buchung__zurueck buchung__zurueck--mitte" data-neu>Noch einmal ansehen</button>', true);
+      + '<button type="button" class="buchung__zurueck buchung__zurueck--mitte" data-neu>Noch einmal ansehen</button>', true, 1);
   }
 
   // ---------- Bedienung ----------
   buehne.addEventListener('click', function (ev) {
     var b = ev.target.closest('button');
     if (!b || b.disabled) return;
+    if (b.closest('.ist-weg') || besetzt) return;
     if (b.hasAttribute('data-monat')) {
-      stand.monat = monatPlus(stand.monat, +b.getAttribute('data-monat'));
-      ansichtTag(false).then(null, fehlerMonat);
-      var neu = buehne.querySelector('[data-monat="' + b.getAttribute('data-monat') + '"]');
-      if (neu && !neu.disabled) neu.focus();
+      monatWechseln(+b.getAttribute('data-monat'));
+      if (b.disabled) {                                     // am Ende: Fokus auf den anderen Pfeil
+        var anderer = ansicht.querySelector('.buchung__pfeil:not(:disabled)');
+        if (anderer) anderer.focus();
+      }
     } else if (b.hasAttribute('data-tag')) {
+      Array.prototype.forEach.call(ansicht.querySelectorAll('.buchung__tag.ist-gewaehlt'), function (x) { x.classList.remove('ist-gewaehlt'); });
       stand.tag = b.getAttribute('data-tag');
-      ansichtZeit();
+      nachKurzem(b, function () { ansichtZeit(1); });
     } else if (b.hasAttribute('data-zeit')) {
       stand.zeit = b.getAttribute('data-zeit');
-      ansichtDaten();
+      nachKurzem(b, ansichtDaten);
     } else if (b.hasAttribute('data-zurueck')) {
-      if (buehne.querySelector('.buchung__form')) {
-        var f = buehne.querySelector('.buchung__form').elements;
+      var form = ansicht.querySelector('.buchung__form');
+      if (form) {
+        var f = form.elements;
         gemerkt = { name: f.name.value, email: f.email.value, vorwahl: f.vorwahl.value, telefon: f.telefon.value };
-        ansichtZeit();
+        ansichtZeit(-1);
       } else {
-        ansichtTag(true).then(null, fehlerMonat);
+        stand.monat = stand.tag ? stand.tag.slice(0, 7) : stand.monat;
+        ansichtTag(true, -1).then(null, fehlerMonat);
       }
     } else if (b.hasAttribute('data-neu')) {
       stand.tag = stand.zeit = null;
-      ansichtTag(true);
+      ansichtTag(true, -1);
     }
   });
   // Automatisch ausgefuellt, eingefuegt (kein inputType oder Ersetzen/Einfuegen)
@@ -363,7 +477,7 @@
   });
 
   function fehlerMonat() {
-    var raster = buehne.querySelector('.buchung__tage');
+    var raster = ansicht && ansicht.querySelector('.buchung__tage');
     karte.removeAttribute('aria-busy');
     // Direkt-Link aus der Einbettung darunter: eine Stelle fuer die Calendly-Adresse
     var box = document.getElementById('calendly-embed');
@@ -379,18 +493,20 @@
     schild.textContent = 'Vorschau mit Beispielzeiten. Es wird nichts gebucht.';
     karte.insertBefore(schild, karte.firstChild);
   }
-  var zone = document.createElement('p');
-  zone.className = 'buchung__zone';
+  var zone = karte.querySelector('.buchung__zone');
+  if (!zone) {
+    zone = document.createElement('p');
+    zone.className = 'buchung__zone';
+    karte.appendChild(zone);
+  }
   zone.textContent = 'Zeiten in deiner Zeitzone: ' + zonenName;
-  karte.appendChild(zone);
 
   ansichtTag(false).then(function (frei) {
     // Im laufenden Monat nichts mehr frei: gleich den naechsten zeigen
     if (frei === 0 && stand.monat === ERSTER_MONAT) {
       holeMonat(monatPlus(ERSTER_MONAT, 1)).then(function (tage) {
         if (Object.keys(tage).length && stand.monat === ERSTER_MONAT && !stand.tag) {
-          stand.monat = monatPlus(ERSTER_MONAT, 1);
-          ansichtTag(false).then(null, fehlerMonat);
+          monatWechseln(1);
         }
       }, function () {});
     }
