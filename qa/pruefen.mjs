@@ -396,7 +396,20 @@ console.log('  OK   2 kein Ueberstand auf 9 Breiten x 5 Seiten (gesammelt)');
   await page.evaluate(() => { const f = document.getElementById('b-tel'); f.value = '+4915123456789'; f.dispatchEvent(new Event('input', { bubbles: true })); });
   p('3h12b Vorwahl: eingesetzte Nummer +49... -> Land +49, Nummer ohne Vorwahl', await vorwahl(), '+49|+49|151 23456789');
   await page.evaluate(() => { const f = document.getElementById('b-tel'); f.value = '+44 20 7946 0000'; f.dispatchEvent(new Event('input', { bubbles: true })); });
-  p('3h12c Vorwahl: anderes Land bleibt ganz stehen', await vorwahl(), '|Andere|+44 20 7946 0000');
+  p('3h12c Vorwahl: anderes Land (+44) erkannt, Nummer ohne Vorwahl', await vorwahl(), '+44|+44|20 7946 0000');
+  await page.evaluate(() => { const f = document.getElementById('b-tel'); f.value = '+971 56 252 0000'; f.dispatchEvent(new Event('input', { bubbles: true })); });
+  p('3h12c2 Vorwahl: Dubai +971 eingesetzt -> Land +971 (VAE)', await vorwahl() + '|' + await page.evaluate(() => { const w = document.querySelector('[name=vorwahl]'); return w.options[w.selectedIndex].dataset.land; }), '+971|+971|56 252 0000|AE');
+  // iPhone/Chrome-Autofill: Vorwahl links eingestellt, rechts nur die Nummer (10.12.2026, Lukas' Dubai-Nummer blieb bei +43)
+  await page.evaluate(() => { const w = document.querySelector('[name=vorwahl]'), f = document.getElementById('b-tel'); w.value = '+43'; w.dispatchEvent(new Event('change', { bubbles: true })); f.value = ''; });
+  await page.evaluate(() => { const w = document.querySelector('[name=vorwahl]'), f = document.getElementById('b-tel'); w.value = '+971'; w.dispatchEvent(new Event('change', { bubbles: true })); f.value = '562520000'; f.dispatchEvent(new Event('input', { bubbles: true })); });
+  p('3h12c3 Vorwahl: Autofill getrennt (+971 links, Nummer rechts) bleibt +971', await vorwahl(), '+971|+971|562520000');
+  // Browser stellt die Vorwahl ohne Ereignis ein: Anzeige zieht nach
+  await page.evaluate(() => { const w = document.querySelector('[name=vorwahl]'), f = document.getElementById('b-tel'); w.value = '+49'; f.value = '15123456789'; f.dispatchEvent(new Event('input', { bubbles: true })); });
+  await page.waitForTimeout(200);
+  p('3h12c4 Vorwahl: ohne Ereignis gesetzt -> Anzeige stimmt', await vorwahl(), '+49|+49|151 23456789');
+  p('3h12c5 Vorwahl: alle Laender, Oesterreich/Deutschland/Schweiz oben', await page.evaluate(() => { const o = [...document.querySelectorAll('[name=vorwahl] option')]; return (o.length > 240) + '|' + o.slice(0, 3).map((x) => x.value).join(',') + '|' + o[o.length - 1].value; }), 'true|+43,+49,+41|');
+  await page.evaluate(() => { const f = document.getElementById('b-tel'); f.value = '+999 123 4567'; f.dispatchEvent(new Event('input', { bubbles: true })); });
+  p('3h12c6 Vorwahl: unbekannte Vorwahl bleibt ganz stehen, "Andere"', await vorwahl(), '|Andere|+999 123 4567');
   await page.evaluate(() => { const f = document.getElementById('b-tel'); f.value = '0043 664 1234567'; f.dispatchEvent(new Event('input', { bubbles: true })); });
   p('3h12d Vorwahl: 0043 ... -> +43, Nummer ohne Vorwahl', await vorwahl(), '+43|+43|664 1234567');
   await page.fill('#b-name', 'Max Muster'); await page.fill('#b-email', 'max@example.com');

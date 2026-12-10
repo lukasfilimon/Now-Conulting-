@@ -31,11 +31,16 @@
         <div class="buchung" id="buchung" aria-busy="true">
           <span class="buchung__logo"><img src="/now-logo.webp" width="240" height="240" alt="" /></span>
           <div class="buchung__buehne">
-            <div class="buchung__ansicht buchung__ansicht--skizze" aria-hidden="true">
-              <b class="buchung__skizze-titel"></b><b class="buchung__skizze-monat"></b>
+            <!-- Platzhalter bis buchung.js zeichnet: gleiche Maße wie die fertige
+                 Ansicht, nur Monatsname und Tage fehlen (kein Sprung beim Laden) -->
+            <div class="buchung__ansicht" aria-hidden="true">
+              <p class="buchung__titel">Wähle deinen <em>Tag</em></p>
+              <div class="buchung__monat"><span class="buchung__pfeil ist-skizze"></span><b class="buchung__skizze-monat"></b><span class="buchung__pfeil ist-skizze"></span></div>
+              <div class="buchung__wochentage"><span>Mo.</span><span>Di.</span><span>Mi.</span><span>Do.</span><span>Fr.</span><span>Sa.</span><span>So.</span></div>
               <div class="buchung__tage buchung__tage--laedt"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
             </div>
           </div>
+          <p class="buchung__zone">&nbsp;</p>
         </div>
         <div class="kalender" id="calendly-embed" data-calendly="https://calendly.com/jetzt/erstgespreach">
           <div class="media-consent media-consent--calendly">
